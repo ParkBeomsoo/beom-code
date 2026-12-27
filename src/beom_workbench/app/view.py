@@ -880,7 +880,7 @@ def _detail(settings, run_id: str) -> dict:
     mode = run["mode"]
     out = {"run": {k: run.get(k) for k in ("id", "name", "mode", "status", "round", "max_rounds", "target_root", "request",
                                            "feature", "agent", "model", "effort", "accepted", "cost_usd", "created_at",
-                                           "limit_until", "error", "streaming", "work_branch", "tampered", "tokens", "cmd_rules", "depth", "auth", "manual")},
+                                           "limit_until", "error", "streaming", "work_branch", "tampered", "tokens", "cmd_rules", "depth", "auth", "manual", "pictures", "picture_model")},
            "mode_text": MODE_TEXT[mode], "status": label, "tone": tone, "stages": STAGES[mode], "stage": _stage(run, st),
            **({"stage_marks": _plan_marks(run), "plan_docs": plan_docs(run)} if mode == "plan" else {}),
            "activity": _activity(run, asks, len(reviews), bool(st and (st.get("license") or {}).get("acked") is False)), "plan": run.get("plan"), "handoff": run.get("handoff"), "asks": asks,
@@ -951,14 +951,14 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _gpu_wait(run: dict) -> str:
-    """Who holds the graphics card while a picture of this run waits for its turn — '' when none waits.
+def _gpu_wait(run: dict) -> dict | None:
+    """What a picture of this run waits for: {"who": the job holding the graphics card} or {"lack": the memory that is short}, or None.
     A waiter whose process is gone is not waiting (its mark stays in the record when the run was stopped under it)."""
     from beom_workbench.common import liveness
     for w in (run.get("gpu_wait") or {}).values():
         if isinstance(w, dict) and liveness.alive(w.get("pid"), w.get("born")) is not False:  # born: not a later process given the same pid
-            return str(w.get("who") or "다른 작업")
-    return ""
+            return {"lack": str(w["lack"])} if w.get("lack") else {"who": str(w.get("who") or "다른 작업")}
+    return None
 
 
 def _activity(run: dict, asks: list, reviews: int = 0, license_open: bool = False) -> dict | None:
@@ -994,8 +994,10 @@ def _activity(run: dict, asks: list, reviews: int = 0, license_open: bool = Fals
         return {"text": "답을 기다리는 중: 아래 카드에 답해 주세요"}
     if _holds_for_plan(run, reviews):  # 화면도 이 두 모드에서만 기준을 계획과 함께 띄운다
         return {"text": "기준을 정리했습니다. 계획까지 세우면 한 번에 확인하도록 보여 드립니다"}
-    if s == "running" and (who := _gpu_wait(run)):  # a picture waits for the graphics card — say so instead of the last '…하는 중'
-        return {"text": f"그래픽 카드를 기다리는 중: 다른 작업({who})이 끝나면 그림을 만들고 이어서 진행합니다"}
+    if s == "running" and (wait := _gpu_wait(run)):  # a picture waits for the graphics card — say so instead of the last '…하는 중'
+        if lack := wait.get("lack"):
+            return {"text": f"메모리가 비기를 기다리는 중: {lack}. 다른 프로그램을 닫으면 그림을 만들고 이어서 진행합니다"}
+        return {"text": f"그래픽 카드를 기다리는 중: 다른 작업({wait['who']})이 끝나면 그림을 만들고 이어서 진행합니다"}
     if s == "running" and reviews and run.get("confirm_at") == "end" and not run.get("activity"):
         return {"text": "기준을 정리했습니다. 추천안대로 만든 뒤 한 번에 확인을 요청합니다"}
     return run.get("activity")

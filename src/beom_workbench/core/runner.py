@@ -2351,6 +2351,7 @@ def create(settings: Settings, *, mode: str, target_root: str, request: str = ""
            plan_approval: bool = True, effort: str | None = None, confirm_at: str = "start",
            new_branch: bool = True, sandbox: bool | None = None, depth: str = "standard", auto_name: bool = False,
            base_dir: str | None = None, manual: bool = False, isolate: list[str] | None = None,
+           pictures: str = "ask", picture_model: str | None = None,
            attachments: list[str] | None = None, urls: list[str] | None = None) -> dict:
     """실행 준비 — 요청사항 모드는 원장까지 만들고, 오픈소스 모드는 원본 저장소를 열어 둔다(인벤토리는 첫 단계에서).
     isolate: target_root(여러 저장소를 모은 작업 공간 또는 저장소 하나) 중 고칠 저장소 이름들 — 사용자 체크아웃은 그대로 두고, 툴킷이
@@ -2389,7 +2390,7 @@ def create(settings: Settings, *, mode: str, target_root: str, request: str = ""
         request, attach_notes = attach_mod.attach({"target_root": target_root, "request": request,
                                                    "attachments": list(attachments or []), "urls": list(urls or [])})
     existing = existing_assets(target_root)
-    from beom_workbench.core import lessons
+    from beom_workbench.core import imagegen, lessons
     if agent == "claude":
         from beom_workbench.core.agents import opus_model
         model = opus_model(model)
@@ -2405,7 +2406,9 @@ def create(settings: Settings, *, mode: str, target_root: str, request: str = ""
             _sandbox_mod.option_key(agent): _sandbox_mod.default_on(agent) if sandbox is None else bool(sandbox),
             "shared_parts": _shared_parts(target_root, existing),
             # 프로그램 설명서 — 만드는 모드(요청사항·레퍼런스)에서 고른 경우만. 인계할 때 툴킷이 작업 폴더에 만든다 (Runner._write_manual)
-            "manual": bool(manual) and mode in ("request", "reference")}
+            "manual": bool(manual) and mode in ("request", "reference"),
+            # the picture generator: asked before its first use, used without asking, or not used (imagegen.active)
+            "pictures": pictures if pictures in imagegen.USE else "ask", **({"picture_model": picture_model} if picture_model else {})}
     agents_mod.get(agent)  # 모르는 에이전트면 여기서 거절
     if mode in ("plan", "free"):
         if not request.strip():

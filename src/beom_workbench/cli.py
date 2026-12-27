@@ -273,6 +273,9 @@ def _parser() -> argparse.ArgumentParser:
                    help="start: 계획 확인 후 개발 (기준·계획을 먼저 확인) / end: 추천대로 진행 (자잘한 결정은 추천으로, 다 만든 뒤 한 번 확인)")
     p.add_argument("--manual", action="store_true", default=None,
                    help="프로그램 설명서 — 다 만들어 인계할 때 툴킷 기록으로 설명서(HTML)를 작업 폴더에 만든다 (request·reference 모드)")
+    p.add_argument("--pictures", choices=["ask", "on", "off"], default=None,
+                   help="그림 생성기 — ask: 쓰기 전에 묻기 (기본) / on: 묻지 않고 쓰기 / off: 쓰지 않기")
+    p.add_argument("--picture-model", metavar="ID", help="그림 생성기의 모델 (setup 의 image-gen 줄, 예: flux3-klein) — 안 주면 받아 둔 것 가운데 추천 모델")
     p.add_argument("--model")
     p.add_argument("--auth", choices=["subscription", "api_key"], default=None, help="기본 subscription")
     p.add_argument("--agent", choices=["claude", "codex", "gemini"], default=None, help="기본 claude")
@@ -485,6 +488,7 @@ def _run(args: argparse.Namespace) -> Any:
                                    name=args.name, source=args.source, feature=args.feature, max_rounds=args.max_rounds,
                                    model=args.model, auth=args.auth or "subscription", agent=args.agent or "claude",
                                    confirm_at=args.confirm_at or "start", effort=args.effort, depth=args.depth or "standard", manual=bool(args.manual), sandbox=args.sandbox,
+                                   pictures=args.pictures or "ask", picture_model=args.picture_model,
                                    base_dir=_base_dir_arg(args.base_dir) if args.base_dir else None,
                                    isolate=[x for x in (args.isolate or "").split(",") if x.strip()] or None,
                                    attachments=[a for a in args.attach if not re.match(r"https?://", a)] or None,
@@ -492,7 +496,8 @@ def _run(args: argparse.Namespace) -> Any:
                                    policy=dict(runner.inbox.PERMISSION_MODES[perm]["policy"]))["id"]
             # 앱의 새 작업 창 기본값은 명령줄에서 직접 고른 것만 바꾼다 — 안 준 옵션(기본값)으로 앱 설정을 덮지 않게
             given = {k: v for k, v in {"agent": args.agent, "model": args.model, "effort": args.effort,
-                                       "confirm_at": args.confirm_at, "auth": args.auth, "manual": args.manual}.items() if v}
+                                       "confirm_at": args.confirm_at, "auth": args.auth, "manual": args.manual,
+                                       "pictures": args.pictures, "picture_model": args.picture_model}.items() if v}
             if args.permission:
                 given["policy"] = dict(runner.inbox.PERMISSION_MODES[perm]["policy"])
             if given:

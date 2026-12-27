@@ -130,9 +130,12 @@ beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector 
   studio can then make pictures on this PC, with nothing sent out and no usage fee. It needs a graphics card with 8 GB of memory (or Apple
   silicon) and 16 GB of RAM; a cut download continues where it stopped. In the app: *Tools → Optional → Picture generator*.
   `setup --apply image-gen:flux3-klein` (optional, about 11 GB) adds a second model, FLUX 3 Image Klein, which the generator then
-  draws with: it can draw a new picture after earlier ones, so the pictures of one page stay in one hand. Its license has conditions
+  draws with, on a card with 6 GB or more: it can draw a new picture after earlier ones, so the pictures of one page stay in one hand. Its license has conditions
   (FLUX Kommunity License: free for non-commercial use, commercial use of the pictures only for people or companies under
   US$5 million in annual revenue) and downloading it means accepting them. The first model (Apache-2.0) has none.
+  Whether a run uses it is your choice: before the first use the app asks which model to draw with (the one that fits this PC is
+  marked as recommended) or whether to go without pictures. To skip the question, set *Picture generator* in the run options, or
+  `run --pictures on|off` and `--picture-model`.
 - Install language runtimes (JDK, Node.js, Go, Rust) yourself.
 
 ### AI agent (Claude Code) integration

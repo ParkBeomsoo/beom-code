@@ -213,6 +213,28 @@ def gpu_reservation() -> dict | None:
     return {"state": "unknown"}
 
 
+def free_gb() -> float | None:
+    """Main memory free right now, in GB; None when it cannot be read."""
+    try:
+        import psutil  # noqa: PLC0415
+        return psutil.virtual_memory().available / 1024 ** 3
+    except Exception:  # noqa: BLE001 — not installed or not readable
+        return None
+
+
+def gpu_now() -> dict | None:
+    """The largest NVIDIA card right now: {"util": percent, "free_mb": n}. None where nvidia-smi cannot say."""
+    if not shutil.which("nvidia-smi"):
+        return None
+    rows = []
+    for line in _run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.free,memory.total", "--format=csv,noheader,nounits"], sample=True).splitlines():
+        parts = [x.strip() for x in line.split(",")]
+        if len(parts) == 3 and all(re.fullmatch(r"\d+(?:\.\d+)?", x) for x in parts):
+            rows.append(tuple(float(x) for x in parts))
+    best = max(rows, key=lambda r: r[2], default=None)
+    return {"util": best[0], "free_mb": best[1]} if best else None
+
+
 def load() -> dict:
     """지금 부하 — CPU 사용률(%), 그래픽카드(NVIDIA)마다 사용률·쓰는 메모리·온도. 무거운 생성을 사용률 상한 안에서 돌리는지 보는 사실.
     못 읽은 칸은 비운다."""

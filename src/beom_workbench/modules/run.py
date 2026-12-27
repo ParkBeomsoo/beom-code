@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from beom_workbench.common.relpath import clean as _relclean
+import math
 import json
 import time
 import os
@@ -6869,6 +6870,49 @@ if os.environ.get("BEOM_WORKBENCH_ROLE") == "studio":
 
 
 
+def _picture_choice(run: dict) -> tuple[dict, str]:
+    """May this run draw with the picture generator, and with which model — asked once, before the first use, unless the person already
+    set it in the run options. The card offers only what this PC can run: the installed models, and the recommended one when it is not
+    downloaded yet. Returns (the run with the answer, what the caller should pass on). Nothing is downloaded or drawn without a pick."""
+    from beom_workbench.core import imagegen, setup
+    if not imagegen.undecided(run):
+        return run, ""
+    have = [m for m in imagegen.models() if imagegen.installed(settings, m["id"])]
+    best = imagegen.recommended(settings)
+    offers = have + ([best] if best and best not in have else [])
+    if not offers:  # this PC runs none of them: nothing to choose
+        return run, ""
+    label = {}
+    for m in offers:
+        label[m["id"]] = f"{m['name']} 로 만들기" if m in have else f"{m['name']} 받아서 만들기 ({imagegen.download_bytes(m['id']) / 1e9:.1f}GB)"
+    none = "그림 생성기 쓰지 않기"
+    first = next((m for m in offers if best and m["id"] == best["id"]), offers[0])
+    terms = " · ".join(f"{m['name']}: {setup.IMAGE_TERMS[m['id']]}" for m in offers if m["id"] in setup.IMAGE_TERMS)
+    ans = inbox.ask(settings, run["id"], "question", {
+        "question": "디자인에 넣을 그림을 이 PC 의 그래픽 카드로 만들까요? 만드는 동안 그래픽 카드를 많이 씁니다. 쓰지 않으면 그림은 코드(SVG·CSS)로만 그립니다. "
+                    "다음부터 묻지 않으려면 실행 옵션의 '그림 생성기'에서 정합니다.",
+        "choices": [], "origin": "toolkit", "summary": "그림 생성기를 쓸지",
+        "questions": [{"question": "그림을 어떻게 할까요?", "options": [*label.values(), none], "recommended": [label[first["id"]]], "multi": False,
+                       "why": " ".join(x for x in (f"{first['name']} 이 이 PC 사양에 맞는 추천 모델입니다." if best and first["id"] == best["id"] else "",
+                                                    f"라이선스 — {terms}" if terms else "") if x)}]})
+    if ans.get("timeout"):  # no answer is not a yes; the card stays, and the next call asks again
+        return {**run, "picture_answer": imagegen.NONE}, "그림 생성기를 쓸지 답이 없어 이번에는 그림 없이 만든다"
+    got = (ans.get("answers") or [{}])[0]
+    picked = next((mid for mid, text in label.items() if text in (got.get("picked") or [])), imagegen.NONE)
+    said = " ".join(str(got.get("other") or (ans.get("text") if not ans.get("answers") else "") or "").split())
+    note = f"그림 생성기 질문에 사용자가 직접 적은 말 — 이 말을 따른다: {said}" if said else ""
+    if picked != imagegen.NONE and not imagegen.installed(settings, picked):
+        inbox.log(settings, run["id"], "activity", text=f"그림 생성기 {imagegen.model(picked)['name']} 을 받는 중")
+        res = imagegen.install(settings, picked)
+        if not res["ok"]:
+            why = next((r["error"] for r in res["results"] if r.get("error")), "")
+            inbox.log(settings, run["id"], "note", text=f"그림 생성기를 받지 못했다: {why}")
+            picked = have[0]["id"] if have else imagegen.NONE
+            note = f"그림 생성기를 받지 못했다 ({why}) — " + (f"받아 둔 {have[0]['name']} 로 만든다" if have else "그림 없이 만든다")
+    inbox.log(settings, run["id"], "note", text="그림 생성기: " + (imagegen.model(picked)["name"] if picked != imagegen.NONE else "쓰지 않음"))
+    return inbox.update_run(settings, run["id"], lambda r: r.update(picture_answer=picked)), note
+
+
 @mcp.tool()
 def wb_design_image(prompt: str, file: str, width: int = 1536, height: int = 864, seed: int = 0, like: list[str] | None = None) -> dict:
     """그림 만들기 — 이 PC 의 그래픽 카드로 시안에 넣을 그림 한 장을 만들어 .beom/design/img/ 에 둔다 (인터넷으로 보내지 않고 사용료가 없다).
@@ -6885,8 +6929,14 @@ def wb_design_image(prompt: str, file: str, width: int = 1536, height: int = 864
     run = _run()
     if run is None:
         return {"ok": False, "error": "자동 실행 안에서만 쓴다"}
-    if not imagegen.installed(settings):
-        return {"ok": False, "error": "그림 생성기가 설치되지 않음 — 그림은 인라인 SVG·CSS 로 만든다 (앱 설정의 도구에서 '그림 생성기'를 받으면 쓸 수 있다)"}
+    if os.environ.get("BEOM_WORKBENCH_ROLE") != "studio":  # the studio asked before its designers started
+        run, said = _picture_choice(run)
+    else:  # a question that got no answer is not a yes
+        run, said = ({**run, "picture_answer": imagegen.NONE} if imagegen.undecided(run) else run), ""
+    if imagegen.active(settings, run) is None:
+        return {"ok": False, "error": (said + " — " if said else "") + (
+            "그림 생성기가 설치되지 않음 — 그림은 인라인 SVG·CSS 로 만든다 (앱 설정의 도구에서 '그림 생성기'를 받으면 쓸 수 있다)"
+            if not imagegen.installed(settings) else "사용자가 이 작업에서는 그림 생성기를 쓰지 않기로 했다 — 그림은 인라인 SVG·CSS 로 만든다")}
     if not re.fullmatch(r"[A-Za-z0-9][\w-]{0,60}\.(?:webp|png)", str(file or ""), re.A):
         return {"ok": False, "error": "file 은 폴더 없는 영문 이름.webp (또는 .png)"}
     design = Path(run["target_root"]).resolve() / ".beom" / "design"
@@ -6913,19 +6963,26 @@ def wb_design_image(prompt: str, file: str, width: int = 1536, height: int = 864
     from beom_workbench.common import liveness
     me, marked = f"{os.getpid()}-{out.name}", []
 
-    def waiting(who: str) -> None:
+    def waiting(who: str, lack: str = "") -> None:
         # The run record says so for as long as the picture waits: the screen's one line shows why the run stands still
         # (view._activity). Real run: a look waited five hours for another job's turn while the screen only said the studio was working.
-        if who:
+        if who or lack:
             inbox.update_run(settings, run["id"], lambda r: r.update(
-                gpu_wait={**(r.get("gpu_wait") or {}), me: {"pid": os.getpid(), "born": liveness.born(os.getpid()), "who": who, "at": inbox._now()}}))
-            inbox.log(settings, run["id"], "activity", text=f"그래픽 카드를 다른 작업({who})이 쓰는 중 — 끝나면 그림을 만든다")
-            marked[:] = [who]
+                gpu_wait={**(r.get("gpu_wait") or {}), me: {"pid": os.getpid(), "born": liveness.born(os.getpid()), "who": who, "lack": lack, "at": inbox._now()}}))
+            inbox.log(settings, run["id"], "activity", text=f"그래픽 카드를 다른 작업({who})이 쓰는 중 — 끝나면 그림을 만든다" if who else
+                      f"메모리가 비기를 기다리는 중 ({lack}) — 다른 프로그램을 닫으면 그림을 만든다")
+            marked[:] = [who or lack]
         else:
             marked.clear()
             inbox.update_run(settings, run["id"], lambda r: r.update(gpu_wait={k: v for k, v in (r.get("gpu_wait") or {}).items() if k != me}))
+    # A picture of this kind already ran out of memory in this run: as large, with as many references. Trying it again only loads the PC.
+    kind = {"model": imagegen.active(settings, run)["id"], "refs": min(len(refs), imagegen.ref_count(settings, run)), "area": math.prod(imagegen.size(w, h))}
+    if any(x["model"] == kind["model"] and kind["refs"] >= x["refs"] and kind["area"] >= x["area"] for x in run.get("picture_spilled") or []):
+        return {"ok": False, "error": "이 작업에서 같은 조건의 그림이 이미 메모리를 넘쳤다 — 더 작게 하거나 like 없이 만들거나, 인라인 SVG·CSS 로 그린다"}
     try:
-        got = imagegen.generate(settings, prompt, out, w, h, sd, waiting=waiting, refs=refs)
+        got = imagegen.generate(settings, prompt, out, w, h, sd, waiting=waiting, refs=refs, run=run)
+        if got.get("spilled"):
+            inbox.update_run(settings, run["id"], lambda r: r.update(picture_spilled=[*(r.get("picture_spilled") or []), kind]))
     finally:
         if marked:  # the wait ended without its turn (an error on the way)
             waiting("")
@@ -7112,6 +7169,10 @@ def wb_design_studio(brief: str) -> dict:
         return designreview.fingerprint(files) if files and all(p.is_file() for p in files) else None
 
     prev = (run.get("studio_done") or {}).get(studio_key)
+    from beom_workbench.core import imagegen
+    drawn = lambda r: (imagegen.active(settings, r) or {}).get("id") or imagegen.NONE
+    if prev and not imagegen.undecided(run) and prev.get("pictures", drawn(run)) != drawn(run):
+        prev = None  # the person changed whether, or with which model, pictures are made: the earlier looks no longer fit
     if prev and prev.get("signature") and prev["signature"] == signature(prev.get("looks") or []):
         return {**prev, "ok": True, "reused": True,
                 "note": "같은 brief·같은 참고 화면으로 이미 만든 시안이라 다시 만들지 않았다 — 다른 방향이 필요하면 brief 에 무엇이 달라야 하는지 적어 "
@@ -7119,6 +7180,7 @@ def wb_design_studio(brief: str) -> dict:
     # 견줄 화면을 찍으려면 웹에 접속한다 — 묻는 규칙이면 스튜디오를 시작하기 전에 한 번 묻는다. 시작한 뒤 리서처가 물으면 그 카드에 답이 올 때까지
     # 리서처가 멈추고, 같은 단계의 다른 디자이너들이 함께 기다렸다 (실험). 거절하면 견줄 화면 없이 진행하고 리서처를 띄우지 않는다
     web = _studio_web(run)
+    run, pictures_said = _picture_choice(run)
     from beom_workbench.core import designskills
     # the toolkit's design skills are required — fetched now if missing (a skill the person pinned counts as present)
     import os
@@ -7181,6 +7243,7 @@ def wb_design_studio(brief: str) -> dict:
                        "인계에 적는다" if any(x.get("images") for x in res["looks"]) else "")
                     + (". request_notes 는 리뷰어가 요청 자체에 단 의견이다 (시안을 고쳐서는 풀 수 없다) — 계획의 그 결정 설명에 그대로 적어 "
                        "사용자가 요청을 바꿀지 정하게 한다" if res.get("request_notes") else ""),
+            "pictures": drawn(run), **({"pictures_note": pictures_said} if pictures_said else {}),
             **({"request_notes": res["request_notes"]} if res.get("request_notes") else {})}
     out["quality_passed"] = bool(res["looks"] and res["looks"][0].get("ready"))
     if not out["quality_passed"]:

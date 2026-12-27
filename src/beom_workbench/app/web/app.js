@@ -9,7 +9,7 @@ const MOD = IS_MAC ? "⌘" : "Ctrl";
 // 남거나 두 번 보내진다. 모든 입력의 Enter 처리보다 먼저(캡처 단계) 한 곳에서 막는다
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.isComposing || e.keyCode === 229)) e.stopImmediatePropagation(); }, true);
 const S = { runs: [], agents: [], kinds: {}, policy: {}, current: null, detail: null, tab: "progress", mode: "request",
-  draft: { request: "", target_root: "", context_dir: "", source: "", feature: "", agent: "claude", model: "opus", effort: "", max_rounds: 0, confirm_at: "start", manual: false, depth: "standard",
+  draft: { request: "", target_root: "", context_dir: "", source: "", feature: "", agent: "claude", model: "opus", effort: "", max_rounds: 0, confirm_at: "start", manual: false, depth: "standard", pictures: "ask", picture_model: "",
            auth: "subscription", plan_approval: true, policy: null }, permModes: [], preparing: false,
   changes: null, file: null, sig: { feed: "", right: "", side: "" }, startedAt: null };
 
@@ -911,10 +911,23 @@ const DEPTH_HINT = {
   standard: "정할 것은 선택지별 장단점을 보고 고르고, 화면이 있으면 참고 화면을 본 시안 2개 중에서 골라 만듭니다",
   deep: "비슷한 서비스·업계 규칙을 출처와 함께 조사해 계획에 보여 주고, 빠진 기능은 제안으로 고르게 합니다 (시간·사용량이 더 듭니다)",
 };
+// the picture generator: ask before the first use, use, or never use; with two or more models downloaded, which one draws
+function pictureRow(d, save) {
+  const use = d.pictures || "ask", have = (S.tools || []).filter((c) => c.kind === "image-gen" && c.installed);
+  const best = have.find((c) => c.recommended) || have[0];
+  const desc = use === "off" ? "그림은 코드(SVG·CSS)로만 그립니다. 그래픽 카드를 쓰지 않습니다"
+    : use === "ask" ? "디자인을 시작하기 전에 그림을 어떤 모델로 만들지, 만들지 않을지 물어봅니다"
+      : have.length ? "묻지 않고 이 PC 의 그래픽 카드로 디자인에 넣을 그림을 만듭니다" : "받아 둔 모델이 없어 지금은 그림 없이 만듭니다. 왼쪽 아래 '도구'에서 받을 수 있습니다";
+  return h("div", { class: "orow" }, h("div", {}, h("b", { text: "그림 생성기" }), h("span", { text: desc })),
+    h("div", { style: "display:grid;gap:6px;justify-items:end" },
+      segmented([["ask", "물어보기"], ["on", "쓰기"], ["off", "쓰지 않기"]], use, (v) => save({ pictures: v })),
+      use === "on" && have.length > 1 ? segmented(have.map((c) => [c.model, c.label]), d.picture_model || best.model, (v) => save({ picture_model: v })) : null));
+}
 function optionsPop(anchor, focusPerm, run) {
   const d = run ? { agent: run.agent, max_rounds: run.max_rounds, plan_approval: run.plan_approval ?? S.detail.plan_approval, confirm_at: run.confirm_at ?? S.detail.confirm_at,
     manual: run.manual ?? (S.detail.run && S.detail.run.manual),
     depth: run.depth ?? (S.detail.run && S.detail.run.depth),
+    pictures: run.pictures ?? (S.detail.run && S.detail.run.pictures), picture_model: run.picture_model ?? (S.detail.run && S.detail.run.picture_model),
     policy: { ...(run.policy || S.detail.policy) }, auth: run.auth } : S.draft;
   const save = (patch) => {
     if (run) call("setRunOptions", run.id, JSON.stringify(patch)).then(async (r) => {
@@ -939,6 +952,7 @@ function optionsPop(anchor, focusPerm, run) {
           h("span", { text: String(d.max_rounds) }), h("button", { onclick: (e) => { e.stopPropagation(); save({ max_rounds: Math.min(500, +d.max_rounds + 5) }); } }, "+")) : null)),
     DEPTH_MODES.includes(run ? run.mode : S.mode) ? h("div", { class: "orow" }, h("div", {}, h("b", { text: "작업 깊이" }), h("span", { text: depthHint(run ? run.mode : S.mode, d.depth) })),
       segmented([["quick", "간단히"], ["standard", "표준"], ["deep", "깊게"]], d.depth || "standard", (v) => save({ depth: v }))) : null,
+    DEPTH_MODES.includes(run ? run.mode : S.mode) ? pictureRow(d, save) : null,
     h("div", { class: "orow" }, h("div", {}, h("b", { text: "진행 방식" }), h("span", { text: (d.confirm_at || "start") === "start"
         ? "기준과 계획을 먼저 확인받고, 승인하면 끝날 때까지 만들고 검증합니다" : "자잘한 결정은 추천안으로 정해 만들고 검증한 뒤, 다 만든 결과를 한 번 확인합니다. 요청과 규칙이 어긋나는 것처럼 꼭 정할 것만 묻습니다" })),
       segmented([["start", "계획 확인 후 개발"], ["end", "추천대로 진행"]], d.confirm_at || "start", (v) => save({ confirm_at: v }))),
@@ -1010,7 +1024,7 @@ async function create() {
   const needLogin = (d.attachments || []).filter((f) => ((S.links || {})[f] || {}).state === "login");
   if (needLogin.length) { toast("로그인이 필요한 링크가 있습니다. 열린 창에서 로그인하고 가져오거나, 링크를 빼고 시작하세요", 8000); loginLink(needLogin[0]); return; }
   const payload = { mode: S.mode, request: d.request, target_root: d.target_root, context_dir: d.context_dir, source: d.source,
-    feature: d.feature, agent: d.agent, model: d.model, effort: d.effort, confirm_at: d.confirm_at, manual: !!d.manual && MANUAL_MODES.includes(S.mode), depth: d.depth || "standard", attachments: d.attachments || [], max_rounds: d.max_rounds, auth: d.auth,
+    feature: d.feature, agent: d.agent, model: d.model, effort: d.effort, confirm_at: d.confirm_at, manual: !!d.manual && MANUAL_MODES.includes(S.mode), depth: d.depth || "standard", pictures: d.pictures || "ask", picture_model: d.picture_model || "", attachments: d.attachments || [], max_rounds: d.max_rounds, auth: d.auth,
     plan_approval: d.plan_approval === true || d.plan_approval === "true", policy: d.policy || S.policy, new_branch: d.new_branch !== false,
     isolate: d.git && d.git.workspace && d.new_branch !== false && S.mode !== "plan" ? (d.isolate || []) : [],
     sandbox: (d.agent === "codex" ? d.codex_sandbox : d.sandbox) ?? null,
@@ -1932,6 +1946,7 @@ function stepCard(a, send) {
 // 고른 것은 S.askPick 에 둔다 — 작업 흐름이 다시 그려져도 사용자가 바꾼 단추가 추천으로 되돌아가지 않게
 function askForm(a, send) {
   const qs = a.questions;
+  const own = (s) => a.origin === "toolkit" ? t(s) : s;  // the toolkit's own card: translated whole, before it is cut into Markdown pieces
   S.askPick = S.askPick || {};
   const prevPick = (x) => x.prev && (x.prev.picked || []).length && x.prev.picked.every((o) => x.options.includes(o)) ? [...x.prev.picked] : null;
   const st = S.askPick[a.id] = S.askPick[a.id] || qs.map((x) => prevPick(x) || (x.prev && x.prev.other ? [] : [...(x.recommended || [])]));
@@ -1976,7 +1991,7 @@ function askForm(a, send) {
     return h("fieldset", { class: "qset" },
       h("legend", {}, qs.length > 1 || a.start ? h("span", { class: "qs-n", text: String((a.start || 0) + i + 1) }) : null, h("span", { class: "qs-q", text: x.question }),
         h("small", { text: x.multi ? "여럿 고를 수 있음" : "하나 고르기" })),
-      x.why ? h("p", { class: "qs-why", text: "추천 까닭: " + x.why }) : null,
+      x.why ? h("p", { class: "qs-why", text: "추천 까닭: " + own(x.why) }) : null,
       x.prev ? h("p", { class: "qs-why", text: "전에 같은 질문에 답한 것을 골라 두었습니다. 바꾸려면 다시 고르세요" }) : null,
       h("div", { class: "qs-opts" }, ...rows, h("label", { class: "qo other" }, h("span", { class: "qo-t", text: "직접 입력" }), otherIn)));
   });
@@ -1985,7 +2000,7 @@ function askForm(a, send) {
     h("div", { class: "ch" }, ico("chat", "chi"), h("h2", { text: qs.length > 1 ? `질문 ${qs.length}개` : "질문" }),
       a.part && a.part[1] > 1 ? h("span", { class: "qpart", text: `묶음 ${a.part[0]} / ${a.part[1]}, 끝에 모아 한 번 더 확인합니다` }) : null,
       h("span", { class: "tag", text: "답해 주세요" })),
-    String(a.question || "").trim() ? h("div", { class: "qbody" }, renderMd(String(a.question))) : null,
+    String(a.question || "").trim() ? h("div", { class: "qbody" }, renderMd(own(String(a.question)))) : null,
     h("div", { class: "qsets" }, ...sets),
     h("div", { class: "qreply qform" }, h("span", { class: "hint", text: "추천이 미리 골라져 있습니다. 바꿀 것만 바꾸고 보내세요" }),
       sendBtn));
@@ -2981,7 +2996,7 @@ new QWebChannel(qt.webChannelTransport, async (ch) => {
   if (b.ok) { S.agents = b.data.agents; S.runs = b.data.runs; S.kinds = b.data.kinds; S.policy = b.data.default_policy; S.permModes = b.data.permission_modes || []; S.sandbox = b.data.sandbox || { ready: false }; $("#ver").textContent = "v" + b.data.version;
     const def = b.data.defaults || {};  // 지난번 새 작업의 선택
     S.defaults = def;
-    for (const k of ["agent", "model", "effort", "max_rounds", "plan_approval", "confirm_at", "auth", "depth", "manual"]) if (def[k] != null && def[k] !== "") S.draft[k] = def[k];
+    for (const k of ["agent", "model", "effort", "max_rounds", "plan_approval", "confirm_at", "auth", "depth", "manual", "pictures", "picture_model"]) if (def[k] != null && def[k] !== "") S.draft[k] = def[k];
     if (def.policy) S.draft.policy = { ...def.policy };
     pickReadyAgent(); }
   const sc = await call("shortcutStatus"); if (sc.ok) S.shortcut = sc.data;

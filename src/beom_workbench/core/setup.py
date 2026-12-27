@@ -132,16 +132,20 @@ def components(settings: Settings, languages: list[str] | None, scope: str = "us
     # 그림 생성기 — 시안·화면에 넣을 그림을 이 PC 의 그래픽 카드로 만든다. 받는 양이 커서(약 11GB) 고르면 받는다
     from beom_workbench.core import imagegen
     # 모델마다 한 줄 — 받은 것 가운데 잠금 파일의 앞쪽(더 좋은) 모델로 그린다. 라이선스에 조건이 있는 모델은 그 조건을 줄에 적어, 고른 사람만 받는다
+    best = (imagegen.recommended(settings) or {}).get("id")
     for m in imagegen.models():
         have = imagegen.installed(settings, m["id"])
         why_not = None if have else imagegen.unfit(settings, m["id"])
         why = f"디자인에 넣을 그림을 이 PC 에서 만들기 ({m['name']}, 받는 양 {imagegen.download_bytes(m['id']) / 1e9:.1f}GB — 인터넷으로 보내지 않고 사용료 없음)"
+        if m["id"] == best:
+            why += " · 이 PC 사양에 맞는 추천 모델"
         if m.get("refs"):
             why += " · 앞서 만든 그림을 보고 이어 그려 한 화면의 그림이 같은 손으로 나온다 (받아 두면 이 모델로 그린다)"
         if m.get("terms"):
             why += f" · 받으면 라이선스 조건에 동의하는 것이다 — {IMAGE_TERMS.get(m['id']) or m['terms'].get('url')}"
         out.append({"id": image_gen_id(m), "name": f"그림 생성기 · {m['name']}", "why": why,
                     "license": f"{imagegen.lock()['engine']['license']}, {m['license']}", "installed": have, "kind": "image-gen", "model": m["id"],
+                    "label": m["name"], "recommended": m["id"] == best,
                     "target": str(imagegen.root(settings, m["id"])), **({"blocked": why_not} if why_not else {})})
     # 프로젝트 도구 — 프로젝트가 요구할 때 툴킷이 그 버전을 받는다. 미리 받아 둘 수도 있다 (시스템에는 설치하지 않음)
     from beom_workbench.core import toolchains

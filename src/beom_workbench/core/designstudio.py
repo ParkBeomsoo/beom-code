@@ -264,15 +264,15 @@ def _progressed(look: dict, prior_best: dict, blocking_before: int) -> bool:
     return designreview.better(look, prior_best) or len(_blocking(look.get("lint"))) < blocking_before
 
 
-def _image_rule(settings, *, board: bool = False) -> str:
+def _image_rule(settings, *, board: bool = False, run: dict | None = None) -> str:
     """How pictures get into a look — the generator when this PC has it, and what a picture may not pretend either way. The bench
     showed both sides: pages with no picture lost to every real site, and stock-looking photos of a real office cost its trust."""
     honest = ("그림은 사실처럼 보이는 거짓을 만들지 않는다 — 실제로 있는 가게·사무실·상품·사람(고객·직원·후기 얼굴)을 찍은 사진인 척하는 그림은 "
               "넣지 않는다. 그런 사진이 들어갈 자리는 비율이 맞는 자리 표시로 두고 무엇을 찍어 넣을지 적는다. 화면 속 제품 UI 는 그림이 아니라 "
               "HTML 로 만들고 (실제 제품처럼 보이게 — 도형 몇 개로 줄인 도식은 제품을 보여 주지 못한다), 로고와 글자는 그림에 맡기지 않는다.")
-    model = imagegen.active(settings)
+    model = imagegen.active(settings, run)
     if model is None:
-        return honest + " 이 PC 에는 그림 생성기가 없다 — 그림은 인라인 SVG·CSS 로 만들 수 있는 것만 쓴다."
+        return honest + " 이 작업은 그림 생성기를 쓰지 않는다 — 그림은 인라인 SVG·CSS 로 만들 수 있는 것만 쓴다."
     # how one set of pictures is kept in one hand: a generator that takes reference pictures draws the rest after a first one;
     # one that does not has only the words of the prompt to go by
     one_set = (
@@ -283,7 +283,7 @@ def _image_rule(settings, *, board: bool = False) -> str:
         "그림에서 온 것이어야 한다 (like 로 만든 그림을 쓰거나, 도식에서는 그 물건을 빼고 뜻만 그린다). "
         "(실험: 한 장씩 따로 주문한 그림 여섯 장이 세 가지 손으로 나왔고, 이름을 가린 비교의 판정자들이 그것과 장면마다 달라진 배를 기계가 만든 티로 짚었다. "
         "기준 그림을 보고 이어 그린 한 벌은 손이 하나로 읽혔지만, 판정자들은 장면마다 조금씩 달라진 배와 도식 속 다른 배를 여전히 짚었다). "
-        if imagegen.ref_count(settings) else
+        if imagegen.ref_count(settings, run) else
         "여러 그림에 다시 나오는 물건·사람은 같은 것으로 보여야 한다: prompt 마다 그 "
         "생김새(모양·색·재질)를 같은 말로 적고, 받은 그림들을 나란히 열어 견준 뒤 다르면 다시 만들거나 그 물건을 한 그림에만 둔다 "
         "(실험: 이름을 가린 비교의 판정자들이 화풍이 섞인 것과 같은 물건이 장면마다 다르게 그려진 것을 기계가 만든 티로 거듭 짚었다). ")
@@ -1480,7 +1480,7 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
     gtext = {st: g["text"] for st, g in guides.items()}
     measured = designparts.packs(settings)  # 설치된 부품 스타일 팩과 잰 모습 (없으면 손으로 짠 부품 세트)
     parts_rule = _parts_rule(settings)
-    image_rule = _image_rule(settings)
+    image_rule = _image_rule(settings, run=run)
     note("skill_guide", used={st: g["used"] for st, g in guides.items()},
          **({"missing": sorted({m for g in guides.values() for m in g["missing"]})} if any(g["missing"] for g in guides.values()) else {}))
 
@@ -1531,7 +1531,7 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
             sysfile = f"brand-{i + 1}-system.css"
             return lambda: _run_designer(settings, run, work, BOARD_PROMPT.format(
                 brief=brief, file=f"brand-{i + 1}.html", direction=json.dumps(d, ensure_ascii=False, indent=1),
-                parts_arg=_parts_arg(measured), sysfile=sysfile, parts_rule=parts_rule, image_rule=_image_rule(settings, board=True),
+                parts_arg=_parts_arg(measured), sysfile=sysfile, parts_rule=parts_rule, image_rule=_image_rule(settings, board=True, run=run),
                 guide=gtext["board"], skill_step=_skill_step(gtext["board"])))
         if spent("boards", res.get("cost_usd", 0)):
             return {"error": cap_error, "cost_usd": res.get("cost_usd", 0)}

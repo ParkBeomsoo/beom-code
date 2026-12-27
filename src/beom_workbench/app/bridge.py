@@ -23,7 +23,7 @@ from PySide6.QtWidgets import QFileDialog
 from beom_workbench import __version__
 from beom_workbench.app import view
 from beom_workbench.common.response import ToolError
-from beom_workbench.core import agents, inbox, integrity, inventory, port, project, rounds, runner, sandbox
+from beom_workbench.core import agents, imagegen, inbox, integrity, inventory, port, project, rounds, runner, sandbox
 from beom_workbench.core.checkpoints import Checkpoints
 
 
@@ -337,7 +337,8 @@ class Api(QObject):
         try:  # 다음 새 작업은 이번 선택으로 시작 (Claude 고정이 아니라 쓰던 에이전트)
             from beom_workbench.core import storage
             storage.save_prefs(self.settings, {"defaults": {k: v.get(k) for k in (
-                "agent", "model", "effort", "policy", "max_rounds", "plan_approval", "confirm_at", "auth", "depth", "manual") if k in v}})
+                "agent", "model", "effort", "policy", "max_rounds", "plan_approval", "confirm_at", "auth", "depth", "manual",
+                "pictures", "picture_model") if k in v}})
         except Exception:  # noqa: BLE001 — 기본값 저장 실패가 실행을 막지 않게
             pass
         return {"preparing": True}
@@ -375,6 +376,7 @@ class Api(QObject):
                                 auto_name=bool(v.get("auto_name")), base_dir=v.get("base_dir") or None,
                                 sandbox=None if v.get("sandbox") is None else v.get("sandbox") is not False,
                                 manual=bool(v.get("manual")), isolate=v.get("isolate") or None,
+                                pictures=v.get("pictures") or "ask", picture_model=v.get("picture_model") or None,
                                 # 첨부는 실행을 만들며 — 격리 작업이면 별도 작업 폴더(worktree)에 둔다 (명령줄과 같은 처리)
                                 attachments=[f for f in v.get("attachments") or [] if f], urls=list(v.get("urls") or []))
             inbox.update_run(self.settings, run["id"], lambda r: r.update(origin=origin))
@@ -417,7 +419,7 @@ class Api(QObject):
                 "target_root": run["target_root"] if keep_folder else "", "kept_folder": keep_folder,
                 "context_dir": o.get("context_dir") or "", "source": run.get("source") or "", "feature": run.get("feature") or "",
                 **{k: run.get(k) for k in ("agent", "model", "effort", "policy", "max_rounds", "confirm_at", "auth", "plan_approval", "depth",
-                                           "manual") if run.get(k) is not None}}
+                                           "manual", "pictures", "picture_model") if run.get(k) is not None}}
 
     def _attach(self, v: dict, *, follow_up: bool = False) -> tuple[str, list[str]]:
         """첨부한 기획서·문서·링크를 대상 폴더의 .beom/brief/ 에 둔다 — 명령줄과 같은 처리(core.attach)."""
@@ -1019,6 +1021,11 @@ class Api(QObject):
                 r["depth"] = v["depth"]
             if "manual" in v and r.get("mode") in ("request", "reference"):  # 프로그램 설명서 — 다음 인계부터 (이미 인계했으면 카드에서 바로 만든다)
                 r["manual"] = bool(v["manual"])
+            if v.get("pictures") in imagegen.USE:  # from the next picture on; choosing again drops the answer given on the card
+                r["pictures"] = v["pictures"]
+                r.pop("picture_answer", None)
+            if "picture_model" in v:
+                r["picture_model"] = v["picture_model"] or None
 
         run = inbox.update_run(self.settings, run_id, put)
         inbox.log(self.settings, run_id, "options", model=run.get("model"), mode=inbox.mode_of(run["policy"]),
@@ -1026,7 +1033,8 @@ class Api(QObject):
         return {"model": run.get("model"), "effort": run.get("effort"), "policy": run["policy"], "max_rounds": run.get("max_rounds"),
                 "sandbox": sandbox.selected(run),
                 "plan_approval": run.get("plan_approval", True), "confirm_at": run.get("confirm_at", "start"),
-                "depth": run.get("depth") or "standard", "manual": bool(run.get("manual"))}
+                "depth": run.get("depth") or "standard", "manual": bool(run.get("manual")),
+                "pictures": run.get("pictures") or "ask", "picture_model": run.get("picture_model") or ""}
 
     @Slot(str, result=str)
     @safe
@@ -1572,7 +1580,7 @@ class Api(QObject):
                 try:
                     from beom_workbench.core import setup
                     rows = setup.components(self.settings, None)
-                    cache["data"] = [{k: c.get(k) for k in ("id", "name", "why", "installed", "required", "blocked", "hint", "kind")}
+                    cache["data"] = [{k: c.get(k) for k in ("id", "name", "why", "installed", "required", "blocked", "hint", "kind", "model", "label", "recommended")}
                                      for c in rows]
                     cache["at"] = time.monotonic()
                 except Exception:  # noqa: BLE001

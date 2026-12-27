@@ -187,7 +187,7 @@ def stalled_text(e: subprocess.TimeoutExpired, idle: float | None = None) -> str
 
 
 def run(args, *, timeout: float | None, input: bytes | None = None, cwd=None, env=None, shell: bool = False,
-        creationflags: int = 0, idle: float | None = None, live: bool = False, waiting=None) -> subprocess.CompletedProcess:
+        creationflags: int = 0, idle: float | None = None, live: bool = False, waiting=None, stop=None) -> subprocess.CompletedProcess:
     """Like subprocess.run(capture_output=True, timeout=...), but the call owns its whole process tree: nothing it started outlives it.
 
     subprocess.run ends only the direct child on timeout and then waits, with no limit, for the output pipes to close. A grandchild
@@ -201,7 +201,9 @@ def run(args, *, timeout: float | None, input: bytes | None = None, cwd=None, en
     a stalled call from a slow one that is still working (the raised TimeoutExpired then has `stalled = True`).
     live: CPU time and I/O of the whole process tree also count as progress (common/liveness) — a compiler or an install that
     prints nothing for minutes is still working. timeout=None: no overall limit (see run_live).
-    waiting: a callable that is true while the call waits on a person (an open card) — that time is never a stall."""
+    waiting: a callable that is true while the call waits on a person (an open card) — that time is never a stall.
+    stop: a callable asked every few seconds (with idle) whether the call must end now; the text it returns is why, and the raised
+    TimeoutExpired carries it as `stopped`."""
     import os
     import tempfile
     import threading
@@ -214,6 +216,7 @@ def run(args, *, timeout: float | None, input: bytes | None = None, cwd=None, en
                                 stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL, **kw)
         job = contain(proc)
         timed_out = stalled = False
+        stopped = ""
         try:
             if idle is None:
                 proc.communicate(input=input, timeout=timeout)
@@ -239,7 +242,9 @@ def run(args, *, timeout: float | None, input: bytes | None = None, cwd=None, en
                     grown = os.fstat(out.fileno()).st_size + os.fstat(err.fileno()).st_size
                     if grown != size:
                         size, seen_at, said_at, told = grown, now, now, False
-                    if (live or waiting) and now - sampled_at >= 5:
+                    if (live or waiting or stop) and now - sampled_at >= 5:
+                        if stop and (stopped := str(stop() or "")):
+                            raise subprocess.TimeoutExpired(args, timeout)
                         nxt = liveness.sample(proc.pid) if live else None
                         if liveness.moved(act, nxt):  # not measurable (no psutil): output alone decides, as before
                             seen_at = now
@@ -268,7 +273,7 @@ def run(args, *, timeout: float | None, input: bytes | None = None, cwd=None, en
         stdout, stderr = out.read(), err.read()
     if timed_out:
         exc = subprocess.TimeoutExpired(args, timeout, output=stdout, stderr=stderr)
-        exc.stalled = stalled
+        exc.stalled, exc.stopped = stalled, stopped
         raise exc
     return subprocess.CompletedProcess(args, proc.returncode, stdout, stderr)
 
