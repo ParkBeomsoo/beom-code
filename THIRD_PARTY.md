@@ -33,6 +33,8 @@
 | Lucide (npm `lucide-static` 1.87.0 — `icon-nodes.json`·`tags.json`) | ISC — `LICENSE` 를 함께 받음 | 시안·화면의 아이콘 — 위와 같은 방식으로 받고, 찾은 아이콘을 인라인 SVG 로 건넨다 |
 | stable-diffusion.cpp (leejet/stable-diffusion.cpp, 릴리스 고정, 실행 파일) | MIT | 디자인에 넣을 그림을 이 PC 에서 만들기 — `setup --apply image-gen` 으로 고르면 툴킷 폴더에 받음 (파일마다 sha256 확인, `core/image-gen.lock.json`) |
 | Z-Image Turbo 모델 (leejet/Z-Image-Turbo-GGUF·Comfy-Org/z_image_turbo 의 VAE) · Qwen3-4B (unsloth/Qwen3-4B-GGUF), 커밋 고정 | Apache-2.0 | 위 그림 생성기의 모델 — 함께 받음 |
+| FLUX 3 Image Klein 모델 (leejet/flux-3-image-klein-GGUF, 커밋 고정) | FLUX Kommunity License v1.0 — 비상업 이용은 자유, 만든 그림의 상업 이용은 연 매출 500만 달러 미만인 개인·회사만 ([전문](https://huggingface.co/black-forest-labs/flux-3-image-klein/blob/main/LICENSE.md)) | 그림 생성기의 두 번째 모델 — `setup --apply image-gen:flux3-klein` 으로 고른 사람만 받음 (받는 것이 조건에 동의하는 것이라 설치 화면이 조건을 먼저 보여 준다). 툴킷은 이 모델을 싣거나 다시 배포하지 않는다 |
+| Qwen3-VL-4B (Qwen/Qwen3-VL-4B-Instruct-GGUF) · FLUX.2 VAE (Comfy-Org/flux2-klein-4B), 커밋 고정 | Apache-2.0 | 위 두 번째 모델의 글 인코더와 VAE — 함께 받음 |
 | coverage.py | Apache-2.0 | Python 실행 검증(L3), `setup` 으로 설치 |
 | ScanCode (선택) | Apache-2.0, 데이터 CC-BY-4.0 | 정밀 라이선스 스캔 — 내장 스캐너로 부족할 때만 별도 설치 |
 | Docker Engine (Moby, Debian `docker.io`) | Apache-2.0 | 남의 코드 격리 실행 — Windows 는 WSL 배포판 `beom-sandbox` 안에서 (`setup --apply sandbox`). Docker Desktop 은 쓰지 않아도 됨 (일정 규모 이상 회사의 업무 사용은 유료 구독 조건) |

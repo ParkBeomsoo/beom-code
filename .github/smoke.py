@@ -234,9 +234,11 @@ def pins() -> None:
     """Every file the picture generator downloads is pinned by size and sha256, and is offered, never forced (it is about 11 GB)."""
     from beom_workbench.core import designstudio, imagegen, setup
     lock = imagegen.lock()
-    files = [*lock["engine"]["assets"].values(), *lock["model"]["files"].values()]
-    assert files and all(len(f["sha256"]) == 64 and f["size"] > 0 for f in files), files
-    assert "image-gen" not in setup.REQUIRED
+    files = [*lock["engine"]["assets"].values(), *[f for m in imagegen.models() for f in m["files"].values()]]
+    assert len(imagegen.models()) >= 2 and all(len(f["sha256"]) == 64 and f["size"] > 0 for f in files), files
+    assert not any(setup.image_gen_id(m) in setup.REQUIRED for m in imagegen.models())
+    # a model whose license has conditions says them where the user picks it
+    assert all(setup.IMAGE_TERMS.get(m["id"]) for m in imagegen.models() if m.get("terms"))
     assert "wb_design_image" in " ".join(designstudio.TOOLS)
     assert imagegen.size(3840, 2160) == (1536, 864)
 

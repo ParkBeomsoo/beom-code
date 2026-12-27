@@ -105,6 +105,9 @@ beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector 
   安装容器引擎（无需桌面应用）。如果已有 `docker`，则直接使用它。
 - `setup --apply image-gen`（可选，约 11 GB）会下载一个在本机生成设计图片的工具。图片不会发送到外部，也没有使用费。需要 8 GB 显存
   （或 Apple 芯片）和 16 GB 内存，下载中断后会从断点继续。在应用中可从 *工具* 里的 *图片生成器* 下载。
+  `setup --apply image-gen:flux3-klein`（可选，约 11 GB）会再下载第二个模型 FLUX 3 Image Klein，之后生成器用它作画。它可以参照
+  先前生成的图片绘制新图，使同一页面的图片保持同一笔触。该模型的许可带有条件（FLUX Kommunity License：非商业使用不受限，
+  生成图片的商业使用仅限年收入低于 500 万美元的个人或公司），下载即表示同意这些条件。第一个模型（Apache-2.0）没有条件。
 - JDK·Node.js·Go·Rust 等语言运行时需要自行安装。
 
 ### AI 代理(Claude Code) 集成

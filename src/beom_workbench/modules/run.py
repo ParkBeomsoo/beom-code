@@ -6870,11 +6870,16 @@ if os.environ.get("BEOM_WORKBENCH_ROLE") == "studio":
 
 
 @mcp.tool()
-def wb_design_image(prompt: str, file: str, width: int = 1536, height: int = 864, seed: int = 0) -> dict:
+def wb_design_image(prompt: str, file: str, width: int = 1536, height: int = 864, seed: int = 0, like: list[str] | None = None) -> dict:
     """그림 만들기 — 이 PC 의 그래픽 카드로 시안에 넣을 그림 한 장을 만들어 .beom/design/img/ 에 둔다 (인터넷으로 보내지 않고 사용료가 없다).
     prompt: 영어 문장으로 — 그림체를 맨 앞에(적지 않거나 뒤에 적으면 사진처럼 나온다), 무엇이(하나의 분명한 대상) 어디에, 빛과 색(페이지 바탕색에 맞춰), 구도와 글을 얹을 빈 자리. 글자·로고·
-    UI 는 넣지 않는다 (글자는 HTML 로 얹는다). file: 폴더 없는 이름.webp (파일이 가볍다. 무손실이 필요하면 .png) — 시안 HTML 은 img/<이름> 으로 쓴다. 같은 이름이 있으면 덮지 않고
+    UI 는 넣지 않는다 (글자는 HTML 로 얹는다). 장면을 정해서 다 적는다 — 보이는 것마다 화면의 어디에(왼쪽·오른쪽·앞·뒤) 있고 무슨 색·재질·상태인지를 단정하는 문장으로
+    (적지 않은 것은 생성기가 흔한 모습으로 채운다. 분위기나 품질을 꾸미는 말은 그림을 바꾸지 못한다).
+    file: 폴더 없는 이름.webp (파일이 가볍다. 무손실이 필요하면 .png) — 시안 HTML 은 img/<이름> 으로 쓴다. 같은 이름이 있으면 덮지 않고
     번호를 붙인 이름을 돌려준다. width·height: 들어갈 자리의 비율대로 (큰 값은 비율을 지켜 줄인다). seed: 같은 그림을 다시 만들 때만.
+    like: 앞서 만든 그림의 이름들 (이 폴더의 그림, 예: ["harbour.webp"]) — 새 그림을 그 그림과 같은 손으로, 거기 나온 것과 같은 물건·사람으로 그린다.
+    prompt 에는 그 그림에서 무엇을 가져오고("the drawing style and the boat of the first image") 무엇을 새로 그리는지 적는다. 답의 refs 가 실제로
+    쓰인 참조 수다 — 참조를 받지 못하는 생성기에서는 0 이고 prompt 만으로 그린다.
     실제로 있는 장소·상품·사람을 찍은 사진인 척하는 그림은 만들지 않는다 — 그 자리는 실제 사진이 들어갈 자리로 둔다."""
     from beom_workbench.core import imagegen
     run = _run()
@@ -6897,6 +6902,14 @@ def wb_design_image(prompt: str, file: str, width: int = 1536, height: int = 864
         w, h, sd = int(width), int(height), int(seed or 0)
     except (TypeError, ValueError):
         return {"ok": False, "error": "width·height·seed 는 정수"}
+    refs = []
+    for name in ([like] if isinstance(like, str) else like or []):
+        name = str(name).replace("\\", "/").removeprefix(f"{imagegen.DIR}/")
+        ref = folder / name
+        if not re.fullmatch(r"[A-Za-z0-9][\w-]{0,70}\.(?:webp|png)", name, re.A) or not ref.is_file():
+            have = sorted(f.name for f in folder.iterdir() if f.suffix in (".webp", ".png") and not f.name.startswith("."))
+            return {"ok": False, "error": f"like 의 그림이 이 폴더에 없다: {name} — 있는 그림: {', '.join(have) or '없음'}"}
+        refs.append(ref)
     from beom_workbench.common import liveness
     me, marked = f"{os.getpid()}-{out.name}", []
 
@@ -6912,16 +6925,27 @@ def wb_design_image(prompt: str, file: str, width: int = 1536, height: int = 864
             marked.clear()
             inbox.update_run(settings, run["id"], lambda r: r.update(gpu_wait={k: v for k, v in (r.get("gpu_wait") or {}).items() if k != me}))
     try:
-        got = imagegen.generate(settings, prompt, out, w, h, sd, waiting=waiting)
+        got = imagegen.generate(settings, prompt, out, w, h, sd, waiting=waiting, refs=refs)
     finally:
         if marked:  # the wait ended without its turn (an error on the way)
             waiting("")
     inbox.log(settings, run["id"], "design_image", ok=got["ok"], file=out.name, prompt=str(prompt)[:500],  # cut: a log preview
-              **{k: got[k] for k in ("width", "height", "seed", "secs", "error") if k in got})
+              **{k: got[k] for k in ("width", "height", "seed", "secs", "model", "refs", "error") if k in got},
+              **({"like": [r.name for r in refs]} if refs else {}))
     if not got["ok"]:
         return got
+    unused = ("" if got.get("refs", 0) >= len(refs) else
+              f" like 의 그림 {len(refs)}장 가운데 {got.get('refs', 0)}장만 참조로 쓰였다 (이 생성기가 받는 만큼, 앞에서부터)" if got.get("refs") else
+              " 참조 그림은 쓰이지 않았다 (이 설치의 생성기는 참조 그림을 받지 못한다) — prompt 만으로 그렸다")
+    # a print-style picture is often drawn with its paper margin: measured here, judged by the designer who knows the slot
+    band = imagegen.margins(out)
+    sides = {"left": "왼쪽", "right": "오른쪽", "top": "위", "bottom": "아래"}
+    edge = ("" if not band else " 가장자리에 같은 색 띠가 둘러 있다 (" + ", ".join(f"{sides[k]} {v}px" for k, v in band.items())
+            + ") — 종이 여백까지 그려진 그림으로 보인다: 자리를 끝까지 채우는 그림이면 그 띠가 화면에 드러나니 띠만큼 잘라 쓰거나 다시 만든다 "
+              "(띠가 그림의 일부면 그대로 둔다).")
     return {**got, "file": out.relative_to(Path(run["target_root"]).resolve()).as_posix(), "src": f"{imagegen.DIR}/{out.name}",
-            "note": "Read 로 열어 보고 쓴다. width·height 속성과 alt 를 함께 적는다"}
+            **({"margin": band} if band else {}),
+            "note": "Read 로 열어 보고 쓴다. width·height 속성과 alt 를 함께 적는다." + unused + edge}
 
 
 
