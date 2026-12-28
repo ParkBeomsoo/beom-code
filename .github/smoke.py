@@ -255,7 +255,7 @@ def picture_program(home: Path) -> None:
     import zipfile
     from types import SimpleNamespace
 
-    from beom_workbench.core import imagegen, setup
+    from beom_workbench.core import imagegen, machine, setup
     key, asset = imagegen._asset()
     print("picture program", key, asset and asset["file"])
     assert asset, key
@@ -274,7 +274,9 @@ def picture_program(home: Path) -> None:
         program.chmod(0o755)
     if sys.platform == "darwin":  # the oldest macOS this build starts on
         said = subprocess.run(["otool", "-l", str(program)], capture_output=True, text=True).stdout
-        print("built for macOS", [x.split()[1] for x in said.splitlines() if x.strip().startswith("minos")])
+        built = {x.split()[1] for x in said.splitlines() if x.strip().startswith("minos")}
+        print("built for macOS", built, "this Mac", machine.macos_version())
+        assert built == {asset["min_os"]}, built  # the lock says it, so an older Mac is told before the download
     out = subprocess.run([str(program), "--help"], cwd=program.parent, capture_output=True, timeout=120)
     text = (out.stdout + out.stderr).decode("utf-8", "replace")
     assert "--diffusion-model" in text, (out.returncode, text[-600:])

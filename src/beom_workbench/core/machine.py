@@ -180,6 +180,11 @@ def disk_free_gb(path: str | Path) -> float | None:
         return None
 
 
+def macos_version() -> str:
+    """This Mac's version, or ''. Asked of the system's own tool first: a Python built for an older macOS can be told an older number."""
+    return _first_line(_run(["sw_vers", "-productVersion"])) or platform.mac_ver()[0]
+
+
 def os_name() -> str:
     """운영체제 — Windows 11 도 platform.release() 는 '10' 이라 빌드 번호(22000 이상이 11)로 가른다."""
     if sys.platform == "win32":
@@ -190,7 +195,7 @@ def os_name() -> str:
         return f"Windows {'11' if build >= 22000 else platform.release()} (빌드 {build or '?'}, {platform.machine()})"
     if sys.platform == "darwin":
         from beom_workbench.common.arch import is_arm64
-        return f"macOS {platform.mac_ver()[0] or '?'} ({'Apple 실리콘' if is_arm64() else 'Intel'})"
+        return f"macOS {macos_version() or '?'} ({'Apple 실리콘' if is_arm64() else 'Intel'})"
     return f"{platform.system()} {platform.release()} ({platform.machine()})"
 
 

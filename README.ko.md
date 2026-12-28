@@ -126,7 +126,7 @@ beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector 
 - 남의 코드를 격리해서 실행하려면 컨테이너 엔진이 필요합니다. Windows 는 `setup --apply sandbox` 가 WSL 배포판 안에
   컨테이너 엔진을 설치합니다 (데스크톱 앱 불필요). 이미 `docker` 가 있으면 그것을 씁니다.
 - `setup --apply image-gen` (선택, 약 11GB) 은 디자인에 넣을 그림을 이 PC 에서 만드는 생성기를 받습니다. 디자인 스튜디오의 디자이너가
-  쓰며, 그림을 인터넷으로 보내지 않고 사용료도 없습니다. 그래픽 메모리 8GB(또는 Apple 실리콘)와 메모리 16GB 가 필요하고, 받다가 끊기면
+  쓰며, 그림을 인터넷으로 보내지 않고 사용료도 없습니다. 그래픽 메모리 8GB(맥은 Apple 실리콘에 macOS 26 이상)와 메모리 16GB 가 필요하고, 받다가 끊기면
   이어 받습니다. 앱에서는 *도구 → 선택 → 그림 생성기* 에서 받습니다.
   `setup --apply image-gen:flux3-klein` (선택, 약 11GB) 은 두 번째 모델 FLUX 3 Image Klein 을 더 받습니다. 받으면 생성기가 이 모델로
   그립니다. 그래픽 메모리 6GB 부터 쓸 수 있습니다. 앞서 만든 그림을 보고 새 그림을 그릴 수 있어, 한 페이지의 그림이 같은 손으로 이어집니다. 이 모델의 라이선스에는 조건이

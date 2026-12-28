@@ -7,7 +7,7 @@
   "license": "MIT",
   "assets": {
    "windows-x64": {"file": "sd-master-96eeca1-bin-win-vulkan-x64.zip", "size": 32809092, "sha256": "d485f1439d70c6f2d7a768e2e69206281e591fc448da7da2cca22a8b23ac1550"},
-   "macos-arm64": {"file": "sd-master-96eeca1-bin-Darwin-macOS-26.7.3-arm64.zip", "size": 48797770, "sha256": "d247ca790ed680ae6c802e9b7817fcbc4d6c681647337ebcfc96b2fa86248923"},
+   "macos-arm64": {"file": "sd-master-96eeca1-bin-Darwin-macOS-26.7.3-arm64.zip", "min_os": "26.0", "size": 48797770, "sha256": "d247ca790ed680ae6c802e9b7817fcbc4d6c681647337ebcfc96b2fa86248923"},
    "linux-x64": {"file": "sd-master-96eeca1-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip", "size": 48714199, "sha256": "41b110fb4f4f5c5fbea606f2fdebca290f786f496052ac6f8776733da2a8e188"}
   }
  },

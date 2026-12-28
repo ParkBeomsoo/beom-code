@@ -127,8 +127,8 @@ beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector 
 - Running third-party code in isolation needs a container engine. On Windows, `setup --apply sandbox` installs a container
   engine inside a WSL distribution (no desktop app required). An existing `docker` is used if present.
 - `setup --apply image-gen` (optional, about 11 GB) downloads a local picture generator for design work: designers in the design
-  studio can then make pictures on this PC, with nothing sent out and no usage fee. It needs a graphics card with 8 GB of memory (or Apple
-  silicon) and 16 GB of RAM; a cut download continues where it stopped. In the app: *Tools → Optional → Picture generator*.
+  studio can then make pictures on this PC, with nothing sent out and no usage fee. It needs a graphics card with 8 GB of memory (on a Mac:
+  Apple silicon with macOS 26 or later) and 16 GB of RAM; a cut download continues where it stopped. In the app: *Tools → Optional → Picture generator*.
   `setup --apply image-gen:flux3-klein` (optional, about 11 GB) adds a second model, FLUX 3 Image Klein, which the generator then
   draws with, on a card with 6 GB or more: it can draw a new picture after earlier ones, so the pictures of one page stay in one hand. Its license has conditions
   (FLUX Kommunity License: free for non-commercial use, commercial use of the pictures only for people or companies under

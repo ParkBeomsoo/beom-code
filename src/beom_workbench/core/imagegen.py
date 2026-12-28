@@ -165,6 +165,10 @@ def ref_count(settings, run: dict | None = None) -> int:
     return int(m["refs"])
 
 
+def _older(have: str, need: str) -> bool:
+    return [int(x) for x in re.findall(r"\d+", have)] < [int(x) for x in re.findall(r"\d+", need)]
+
+
 def unfit(settings=None, mid: str | None = None) -> str | None:
     """Why this PC cannot run a model, or None. Said before the download, not after 11 GB. A card whose memory cannot be read is not
     refused: the first picture will tell."""
@@ -172,6 +176,9 @@ def unfit(settings=None, mid: str | None = None) -> str | None:
     key, asset = _asset()
     if not asset:
         return f"이 PC({key})용 실행 파일이 없음"
+    oldest = asset.get("min_os")
+    if oldest and sys.platform == "darwin" and (now := machine.macos_version()) and _older(now, oldest):
+        return f"macOS 가 오래됨 — {now} (필요 {oldest} 이상)"
     need = (model(mid) or {}).get("needs") or {}
     ram = machine.memory_gb()
     if ram is not None and ram < need.get("ram_gb", 0):
