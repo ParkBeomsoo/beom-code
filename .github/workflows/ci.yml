@@ -51,6 +51,9 @@ jobs:
           git config --global user.email ci@example.invalid
           git config --global user.name ci
           python .github/smoke.py
+      - name: Design tools run (screen shots, detector, picture program)
+        shell: bash
+        run: python .github/smoke.py --design
       - name: App starts (headless)
         if: runner.os != 'Linux'
         shell: bash

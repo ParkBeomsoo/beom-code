@@ -1,6 +1,6 @@
 """CI 점검 — 설치된 패키지가 이 OS 에서 핵심 동작을 하는지 (모듈 불러오기 · 작업 브랜치 · 명령 분류 · 에이전트 찾기 · 앱 시작).
 
-usage: python .github/smoke.py [--app]
+usage: python .github/smoke.py [--app | --design | --quality]
 """
 import importlib
 import os
@@ -243,6 +243,80 @@ def pins() -> None:
     assert imagegen.size(3840, 2160) == (1536, 864)
 
 
+DESIGN_PAGE = """<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>smoke</title>
+<style>body{margin:0;background:#fff;color:#222;font:18px sans-serif}header{height:320px;background:linear-gradient(90deg,#7c3aed,#2563eb)}
+h1{background:linear-gradient(90deg,#7c3aed,#ec4899);-webkit-background-clip:text;color:transparent}</style>
+<header></header><h1>Supercharge your workflow</h1><p>한글 본문</p></html>"""
+
+
+def picture_program(home: Path) -> None:
+    """The picture program made for this system is the pinned file, starts here, and knows every option the toolkit gives it. The model
+    itself (about 11 GB, a graphics card) is not run here."""
+    import zipfile
+    from types import SimpleNamespace
+
+    from beom_workbench.core import imagegen, setup
+    key, asset = imagegen._asset()
+    print("picture program", key, asset and asset["file"])
+    assert asset, key
+    engine = imagegen.lock()["engine"]
+    settings = SimpleNamespace(home=home)
+    model = imagegen.model()
+    to = imagegen.root(settings, model["id"]) / "engine"
+    to.mkdir(parents=True)
+    archive = Path(settings.home) / asset["file"]
+    imagegen._download(f"https://github.com/{engine['repo']}/releases/download/{engine['tag']}/{asset['file']}", archive, asset["size"], asset["sha256"])
+    with zipfile.ZipFile(archive) as zf:
+        setup._safe_extract(zf, to)
+    program = imagegen.program(settings, model["id"])
+    assert program, sorted(p.name for p in to.rglob("*"))
+    if os.name != "nt":
+        program.chmod(0o755)
+    if sys.platform == "darwin":  # the oldest macOS this build starts on
+        said = subprocess.run(["otool", "-l", str(program)], capture_output=True, text=True).stdout
+        print("built for macOS", [x.split()[1] for x in said.splitlines() if x.strip().startswith("minos")])
+    out = subprocess.run([str(program), "--help"], cwd=program.parent, capture_output=True, timeout=120)
+    text = (out.stdout + out.stderr).decode("utf-8", "replace")
+    assert "--diffusion-model" in text, (out.returncode, text[-600:])
+    for m in imagegen.models():
+        argv = imagegen.argv(SimpleNamespace(home=settings.home), {**m, "id": model["id"]}, "p", Path("o.png"), 1024, 768, 1, [Path("r.png")])
+        missing = [x for x in argv[1:] if x.startswith("-") and x not in text.replace(",", " ").split()]
+        assert not missing, (m["id"], missing)
+    print("picture program ok")
+
+
+def design() -> None:
+    """What a design run needs from this system, really run: a page shot at both widths, the generated-look detector on an address, and
+    the picture program. The same page must give the same detector findings on every system (compare the logs)."""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        picture_program(Path(tmp))
+    if sys.platform.startswith("linux"):  # the runner has no libraries for the browser engine
+        return
+    from PySide6.QtGui import QImage
+
+    from beom_workbench.config import load_settings
+    from beom_workbench.core import designlint, screens
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        _shots_and_detector(Path(tmp), QImage, load_settings(), designlint, screens)
+    print("design ok")
+
+
+def _shots_and_detector(folder: Path, QImage, settings, designlint, screens) -> None:  # noqa: N803 — Qt's name
+    (folder / "page.html").write_text(DESIGN_PAGE, encoding="utf-8")
+    shots = [folder / "pc.png", folder / "phone.png"]
+    rows = screens.capture([screens.page_spec({"file": "page.html", "mobile": i == 1}, None, folder, str(f)) for i, f in enumerate(shots)])
+    assert len(rows) == 2 and all(r.get("ok") for r in rows), rows
+    for f, width in zip(shots, (screens.DESKTOP[0], screens.MOBILE[0])):
+        im = QImage(str(f))
+        left, right = im.pixelColor(4, 100), im.pixelColor(im.width() - 5, 100)
+        print("shot", f.name, im.width(), im.height(), left.name(), right.name())
+        assert im.width() % width == 0 and left != right, (im.width(), left.name(), right.name())  # the gradient was drawn
+    with screens.serve_folder(folder) as srv:
+        got = designlint.scan(settings, [f"{srv.base}/page.html"])
+    print("detector", got.get("error"), got.get("notes"), sorted({f["rule"] for f in got["findings"]}))
+    assert got["ok"] and not got.get("unscanned") and any(f["category"] == designlint.SLOP for f in got["findings"]), got
+
+
 def core() -> None:
     quality()
     pins()
@@ -297,4 +371,4 @@ def app() -> None:
 
 
 if __name__ == "__main__":
-    app() if "--app" in sys.argv else quality() if "--quality" in sys.argv else core()
+    app() if "--app" in sys.argv else design() if "--design" in sys.argv else quality() if "--quality" in sys.argv else core()
