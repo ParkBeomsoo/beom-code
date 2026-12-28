@@ -1907,6 +1907,7 @@
 "원래 있던 테스트를 바꿈": "Existing tests changed",
 "원래 테스트는 예전 동작을 기대합니다. 요청으로 바뀐 동작만큼만 고쳤는지 보세요.": "Existing tests expect the old behavior. Check that they changed only as far as the request changed the behavior.",
 "참고 화면 찍기": "Capture reference screens",
+"실제 사진 찾기": "Find real photos",
 "시안 없이 정한 근거 ": "Decided without mockups because ",
 "폴더 구조를 정한 근거 ": "Folder layout decided because ",
 "기존 규칙 따름": "Follows existing rules",

@@ -134,6 +134,8 @@ beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector 
   동의하는 것입니다. 첫 번째 모델(Apache-2.0)에는 조건이 없습니다.
   쓸지는 작업마다 직접 정합니다. 처음 쓰기 전에 어떤 모델로 그릴지(이 PC 사양에 맞는 모델을 추천으로 표시), 아니면 그림 없이 갈지 앱이
   묻습니다. 묻지 않게 하려면 실행 옵션의 *그림 생성기*, 또는 `run --pictures on|off` 와 `--picture-model` 로 정합니다.
+  그림 생성기를 쓰지 않으면 디자이너가 위키미디어 공용의 실제 사진 약 750장 목록에서 맞는 사진을 찾습니다 (찾기는 이 PC 안에서, 고른 것만
+  받습니다). 라이선스가 요구하는 저작자 표시는 페이지에 남습니다.
 - JDK·Node.js·Go·Rust 같은 언어 런타임은 직접 설치합니다.
 
 ### AI 에이전트(Claude Code) 연동

@@ -140,7 +140,7 @@ def _web_read(settings: Settings, run_id: str, request_id: str) -> bool:
         req = json.loads((inbox.run_dir(settings, run_id) / "inbox" / f"{request_id}.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
-    return req.get("permission_kind") == "web" and req.get("tool") in ("mcp:wb_fetch_doc", "mcp:wb_design_refs")
+    return req.get("permission_kind") == "web" and req.get("tool") in ("mcp:wb_fetch_doc", "mcp:wb_design_refs", "mcp:wb_design_photos")
 
 
 def answer(settings: Settings, run_id: str, request_id: str, data: dict) -> dict:

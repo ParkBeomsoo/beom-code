@@ -6916,7 +6916,7 @@ def _picture_choice(run: dict) -> tuple[dict, str]:
 @mcp.tool()
 def wb_design_image(prompt: str, file: str, width: int = 1536, height: int = 864, seed: int = 0, like: list[str] | None = None) -> dict:
     """그림 만들기 — 이 PC 의 그래픽 카드로 시안에 넣을 그림 한 장을 만들어 .beom/design/img/ 에 둔다 (인터넷으로 보내지 않고 사용료가 없다).
-    prompt: 영어 문장으로 — 그림체를 맨 앞에(적지 않거나 뒤에 적으면 사진처럼 나온다), 무엇이(하나의 분명한 대상) 어디에, 빛과 색(페이지 바탕색에 맞춰), 구도와 글을 얹을 빈 자리. 글자·로고·
+    prompt: 영어 문장으로 — 사진이면 "Documentary photograph" 로 시작해 빛·렌즈·거리를, 그림이면 그림체를 맨 앞에(뒤에 적으면 사진처럼 나온다), 무엇이(하나의 분명한 대상) 어디에, 빛과 색(페이지 바탕색에 맞춰), 구도와 글을 얹을 빈 자리. 글자·로고·
     UI 는 넣지 않는다 (글자는 HTML 로 얹는다). 장면을 정해서 다 적는다 — 보이는 것마다 화면의 어디에(왼쪽·오른쪽·앞·뒤) 있고 무슨 색·재질·상태인지를 단정하는 문장으로
     (적지 않은 것은 생성기가 흔한 모습으로 채운다. 분위기나 품질을 꾸미는 말은 그림을 바꾸지 못한다).
     file: 폴더 없는 이름.webp (파일이 가볍다. 무손실이 필요하면 .png) — 시안 HTML 은 img/<이름> 으로 쓴다. 같은 이름이 있으면 덮지 않고
@@ -6924,7 +6924,7 @@ def wb_design_image(prompt: str, file: str, width: int = 1536, height: int = 864
     like: 앞서 만든 그림의 이름들 (이 폴더의 그림, 예: ["harbour.webp"]) — 새 그림을 그 그림과 같은 손으로, 거기 나온 것과 같은 물건·사람으로 그린다.
     prompt 에는 그 그림에서 무엇을 가져오고("the drawing style and the boat of the first image") 무엇을 새로 그리는지 적는다. 답의 refs 가 실제로
     쓰인 참조 수다 — 참조를 받지 못하는 생성기에서는 0 이고 prompt 만으로 그린다.
-    실제로 있는 장소·상품·사람을 찍은 사진인 척하는 그림은 만들지 않는다 — 그 자리는 실제 사진이 들어갈 자리로 둔다."""
+    사용자의 실제 사진이 들어갈 자리는 견본으로 만들고 <img data-sample="무엇을 찍어 넣을지"> 로 적는다. 사람 얼굴을 고객·직원의 얼굴로 만들지 않는다."""
     from beom_workbench.core import imagegen
     run = _run()
     if run is None:
@@ -6935,8 +6935,8 @@ def wb_design_image(prompt: str, file: str, width: int = 1536, height: int = 864
         run, said = ({**run, "picture_answer": imagegen.NONE} if imagegen.undecided(run) else run), ""
     if imagegen.active(settings, run) is None:
         return {"ok": False, "error": (said + " — " if said else "") + (
-            "그림 생성기가 설치되지 않음 — 그림은 인라인 SVG·CSS 로 만든다 (앱 설정의 도구에서 '그림 생성기'를 받으면 쓸 수 있다)"
-            if not imagegen.installed(settings) else "사용자가 이 작업에서는 그림 생성기를 쓰지 않기로 했다 — 그림은 인라인 SVG·CSS 로 만든다")}
+            "그림 생성기가 설치되지 않음 — 실제 사진은 wb_design_photos 로 찾는다 (앱 설정의 도구에서 '그림 생성기'를 받으면 쓸 수 있다)"
+            if not imagegen.installed(settings) else "사용자가 이 작업에서는 그림 생성기를 쓰지 않기로 했다 — 실제 사진은 wb_design_photos 로 찾는다")}
     if not re.fullmatch(r"[A-Za-z0-9][\w-]{0,60}\.(?:webp|png)", str(file or ""), re.A):
         return {"ok": False, "error": "file 은 폴더 없는 영문 이름.webp (또는 .png)"}
     design = Path(run["target_root"]).resolve() / ".beom" / "design"
@@ -7004,6 +7004,74 @@ def wb_design_image(prompt: str, file: str, width: int = 1536, height: int = 864
             **({"margin": band} if band else {}),
             "note": "Read 로 열어 보고 쓴다. width·height 속성과 alt 를 함께 적는다." + unused + edge}
 
+
+
+@mcp.tool()
+@_record_refusal
+def wb_design_photos(find: list[str] | None = None, take: list[dict] | None = None) -> dict:
+    """시안에 넣을 실제 사진 — 저작권 조건이 확인된 사진 목록(위키미디어)에서 찾아 받는다. 그림 생성기를 쓰지 않는 작업에서 쓴다.
+    find: 필요한 장면을 영어로 하나씩 (예: "hands shaping dough on a floured table") — 목록은 이 PC 안에서 찾는다 (요청이 밖으로 나가지
+    않는다). 답의 sheet 를 Read 로 열어 보고 고른다 (왼쪽부터 photos 순서).
+    take: 고른 것 [{"id": find 의 답에 있는 id, "file": 폴더 없는 영문 이름.jpg}] — .beom/design/img/ 에 받는다. 시안은 img/<이름> 으로 쓰고, 답의 credit 을
+    페이지 끝에 작은 글씨로 적는다 (저작자 표시가 사용 조건이다)."""
+    import hashlib
+
+    from beom_workbench.core import designphotos, designskills, screens
+    run = _run()
+    if run is None:
+        return {"ok": False, "error": "자동 실행 안에서만 쓴다"}
+    # the same permission as every other public page the toolkit reads for a design: one yes holds for the run, a no is not asked again
+    allowed = WEB_READ in (run.get("always_allow") or [])
+    if inbox.decide(run, "web") == "refuse" or (run.get("studio_web_declined") and not allowed):
+        return {"ok": False, "error": "웹 접속이 허용되지 않음 — 사진 없이 글과 배치로 만든다"}
+    if inbox.decide(run, "web") == "ask" and not allowed:
+        ans = inbox.ask(settings, run["id"], "permission", {
+            "summary": f"시안에 넣을 실제 사진 받기 (위키미디어 — {WEB_READ_NOTE})", "tool": "mcp:wb_design_photos", "input": {"find": find, "take": take},
+            "permission_kind": "web"})
+        if not ans.get("allow"):
+            inbox.update_run(settings, run["id"], lambda r: r.update(studio_web_declined=True))
+            return {"ok": False, "error": "사용자가 사진 받기를 거절함 — 사진 없이 글과 배치로 만든다"}
+        inbox.allow_always(settings, run["id"], WEB_READ)
+        if ans.get("always"):
+            inbox.allow_always(settings, run["id"], "web")
+    ready = designskills.ensure_defaults(settings)
+    if not designphotos.library(settings):
+        return {"ok": False, "error": ready.get("error") or "사진 목록이 없다 (앱의 설치 화면에서 디자인 스킬을 다시 받는다)"}
+    folder = Path(run["target_root"]).resolve() / ".beom" / "design" / designphotos.DIR
+    if folder.resolve() != folder:
+        return {"ok": False, "error": "시안 폴더가 다른 경로로 연결되어 있다"}
+    if take:
+        got = []
+        for x in take:
+            file = str((x or {}).get("file") or "") if isinstance(x, dict) else ""
+            if not re.fullmatch(r"[A-Za-z0-9][\w-]{0,60}\.jpg", file, re.A):
+                got.append({"file": file, "ok": False, "error": "file 은 폴더 없는 영문 이름.jpg"})
+            elif (folder / file).exists():
+                got.append({"file": file, "ok": False, "error": "같은 이름의 그림이 있다 — 다른 이름으로"})
+            else:
+                got.append({"file": file, "src": f"{designphotos.DIR}/{file}", **designphotos.take(settings, str(x.get("id") or ""), folder / file)})
+        inbox.log(settings, run["id"], "design_photos", took=[g["file"] for g in got if g["ok"]], failed=[g.get("error") for g in got if not g["ok"]])
+        return {"ok": any(g["ok"] for g in got), "photos": got, "note": "Read 로 열어 보고 쓴다. credit 을 페이지 끝에 적는다."}
+    asked = [s for s in (" ".join(str(q).split()) for q in find or []) if s]
+    if not asked:
+        return {"ok": False, "error": "find 에 찾을 장면을 영어로, 또는 take 에 받을 사진을 적는다"}
+    out, seen = [], folder.parent / "photos-seen"
+    seen.mkdir(parents=True, exist_ok=True)
+    for i, q in enumerate(asked):
+        hits, thumbs, shown = designphotos.search(settings, q), [], []
+        for p in hits:
+            t = seen / (hashlib.sha256(p["id"].encode()).hexdigest() + ".jpg")
+            try:
+                if not t.is_file():
+                    t.write_bytes(designskills._fetch(designphotos.address(p["id"], designphotos.THUMB)))
+            except Exception:  # noqa: BLE001 — one preview that did not come is left out, the others are shown
+                continue
+            thumbs.append(t)
+            shown.append({"id": p["id"], "shows": p["subject"], "size": [p.get("w"), p.get("h")], "license": p["license"]})
+        sheet = screens.page_sheet(seen / f"find-{len(list(seen.glob('find-*')))}-{i}.png", thumbs) if len(thumbs) > 1 else (thumbs[0] if thumbs else None)
+        out.append({"find": q, "photos": shown, **({"sheet": str(sheet)} if sheet else {}),
+                    **({} if shown else {"note": "맞는 사진이 없다 — 다른 말로 한 번 더 찾거나 이 그림 없이 만든다"})})
+    return {"ok": True, "found": out}
 
 
 @mcp.tool()
@@ -7239,11 +7307,18 @@ def wb_design_studio(brief: str) -> dict:
                     + (" — 시안의 parts 폴더(공개 부품 라이브러리 Basecoat 의 스타일 팩 CSS·스크립트·MIT 라이선스)도 프로젝트의 정적 파일로 함께 옮기고 "
                        "화면은 시안과 같은 부품 마크업을 쓴다 (React 같은 프레임워크 프로젝트면 같은 부품인 shadcn/ui 를 쓰고 그 색 변수를 system 파일의 "
                        "색 역할에 잇는다). 계획의 의존성·라이선스 고지에 그 라이브러리를 적는다" if any(x.get("parts") for x in res["looks"]) else "")
-                    + (". 시안의 images 는 이 PC 에서 만든 그림이다 — 프로젝트의 정적 파일로 함께 옮기고(화면에 쓰는 크기로 줄여서), 생성한 그림이라는 것을 "
-                       "인계에 적는다" if any(x.get("images") for x in res["looks"]) else "")
+                    + (". 시안의 images 는 시안에 쓴 그림이다 — 프로젝트의 정적 파일로 함께 옮기고(화면에 쓰는 크기로 줄여서), "
+                       + ("이 PC 에서 생성한 그림이라는 것을" if drawn(run) != imagegen.NONE else "실제 사진이면 출처를") + " 인계에 적는다" if any(x.get("images") for x in res["looks"]) else "")
+                    + (". 시안의 photo_credits 는 그 시안에 쓴 실제 사진의 저작자 표시다 — 사진을 쓰는 화면에 그대로 남긴다 (사용 조건이다)"
+                       if any(x.get("photo_credits") for x in res["looks"]) else "")
+                    + (". 시안의 samples 는 견본 사진 자리다 — 계획과 인계에 그 목록을 적어 사용자가 실제 사진으로 바꾸게 하고, 구현의 <img> 에도 "
+                       "data-sample 을 남긴다" if any(x.get("samples") for x in res["looks"]) else "")
+                    + (". missing_facts 는 화면에 필요한데 요청에 없는 사실이다 (지어내지 않고 비워 두었다) — 계획에서 사용자에게 묻고, 답을 받으면 "
+                       "화면에 넣는다" if res.get("missing_facts") else "")
                     + (". request_notes 는 리뷰어가 요청 자체에 단 의견이다 (시안을 고쳐서는 풀 수 없다) — 계획의 그 결정 설명에 그대로 적어 "
                        "사용자가 요청을 바꿀지 정하게 한다" if res.get("request_notes") else ""),
             "pictures": drawn(run), **({"pictures_note": pictures_said} if pictures_said else {}),
+            **({"missing_facts": res["missing_facts"]} if res.get("missing_facts") else {}),
             **({"request_notes": res["request_notes"]} if res.get("request_notes") else {})}
     out["quality_passed"] = bool(res["looks"] and res["looks"][0].get("ready"))
     if not out["quality_passed"]:

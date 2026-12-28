@@ -110,6 +110,8 @@ beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector 
   生成图片的商业使用仅限年收入低于 500 万美元的个人或公司），下载即表示同意这些条件。第一个模型（Apache-2.0）没有条件。
   是否使用由您按任务决定：首次使用前，应用会询问用哪个模型作画（适合本机配置的模型标为推荐），或不使用图片。若不想被询问，
   可在运行选项的 *图片生成器* 中设置，或使用 `run --pictures on|off` 和 `--picture-model`。
+  不使用图片生成器时，设计角色会从固定的维基共享资源真实照片清单（约 750 张）中查找合适的照片（在本机搜索，只下载选中的照片），
+  页面会保留许可证要求的作者署名。
 - JDK·Node.js·Go·Rust 等语言运行时需要自行安装。
 
 ### AI 代理(Claude Code) 集成

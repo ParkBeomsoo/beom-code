@@ -136,6 +136,8 @@ beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector 
   Whether a run uses it is your choice: before the first use the app asks which model to draw with (the one that fits this PC is
   marked as recommended) or whether to go without pictures. To skip the question, set *Picture generator* in the run options, or
   `run --pictures on|off` and `--picture-model`.
+  Without the generator, designers look for real photographs in a pinned list of about 750 Wikimedia Commons pictures (searched on
+  this PC, downloaded only when chosen) and the page shows the credit line each license asks for.
 - Install language runtimes (JDK, Node.js, Go, Rust) yourself.
 
 ### AI agent (Claude Code) integration

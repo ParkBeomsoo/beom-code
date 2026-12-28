@@ -5,6 +5,7 @@
 (맥락 없는 비평: '정보 구조는 템플릿, 개념은 위젯 하나나 장식에만 산다 — 데이터 순서로 짠 화면, 같은 정보를 여러 번, 상태 설계 없음').
 디자인 팀이 일하는 순서를 툴킷이 진행한다:
 
+0) 내용 — 기획자 한 명이 화면에 있어야 할 답·글·그림마다의 일을 정한다 (core/designcontent). 뒤의 모든 역할이 같은 것을 받는다.
 1) 동시에 — (가) 구조: 디자이너 한 명이 핵심 과업·정보의 우선순위를 정하고 구조가 서로 다른 흑백 초안 여럿을 만든다.
             (나) 브랜드: 디자이너 한 명이 겹치지 않는 출발점을 정하고, 디자이너 넷이 하나씩 맡아 동시에 브랜드 보드를 만든다.
             (다) 견줄 화면: 리서처가 같은 과업을 실제로 잘 푸는 제품의 실제 사용 화면을 찾아 찍고 그 구성을 적는다.
@@ -23,6 +24,7 @@ AI 티와 흔한 모습은 스킬의 기준과 외부 검출기·리뷰가 잡�
 """
 from __future__ import annotations
 
+import html
 import json
 import os
 import re
@@ -33,7 +35,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from beom_workbench.core import designparts, imagegen
-from beom_workbench.core.designreview import PUBLIC_PAGE, WORK_SCREEN
+from beom_workbench.core import designcontent, designphotos
 from beom_workbench.common import jsonlines
 
 EXPLORE = 4       # 브랜드 방향 수
@@ -52,7 +54,8 @@ LIBRARY_MAX = 60   # PC 전체 모음에 두는 실제 제품 화면 수 — 넘
 TOOLS = ["Read", "Glob", "Grep", "Write", "Edit", "MultiEdit", "WebSearch",
          "mcp__beom-workbench__wb_screen_shot", "mcp__beom-workbench__wb_design_skill", "mcp__beom-workbench__wb_design_refs",
          "mcp__beom-workbench__wb_design_tokens", "mcp__beom-workbench__wb_design_parts", "mcp__beom-workbench__wb_design_icons",
-         "mcp__beom-workbench__wb_design_image"]
+         "mcp__beom-workbench__wb_design_image", "mcp__beom-workbench__wb_design_photos"]
+CONTENT_TOOLS = ["Read", "WebSearch", "mcp__beom-workbench__wb_fetch_doc"]  # 내용 기획자 — 글만 쓴다
 PLAN_TOOLS = ["Read", "Glob", "WebSearch", "mcp__beom-workbench__wb_design_skill"]
 # 리서처의 바깥 페이지 읽기는 툴킷의 문서 받기로 — 사설 주소를 거르고 웹 규칙을 따른다 (WebFetch 와 경로 제한 없는 Read 가 같이 있으면
 # 읽은 페이지 속 숨은 지시로 로컬 파일을 주소에 실어 내보낼 수 있었다). Read 자체도 경로 제한이 없으므로 모든 디자이너의 읽기는 툴킷 문지기가
@@ -144,6 +147,21 @@ def _place_images(work: Path, looks_dir: Path, stem: str) -> list[str]:
             shutil.copyfile(src, looks_dir / imagegen.DIR / name)
             out.append(f".beom/looks/{imagegen.DIR}/{name}")
     return out
+
+
+def _credits(work: Path, images: list[str]) -> list[str]:
+    """The credit lines of the real photographs a look uses — their licences ask for them wherever the picture is shown."""
+    kept = designphotos.credits(work / imagegen.DIR)
+    return list(dict.fromkeys(kept[n]["credit"] for n in (Path(i).name for i in images) if n in kept))
+
+
+def _samples(look: Path) -> list[str]:
+    """What the person must photograph or supply: the pictures a look marks as stand-ins (data-sample), each once, in page order."""
+    try:
+        text = look.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    return list(dict.fromkeys(" ".join(html.unescape(a or b).split()) for a, b in re.findall(r"""\bdata-sample\s*=\s*(?:"([^"]+)"|'([^']+)')""", text)))
 
 
 def _imports_parts(system: Path) -> bool:
@@ -267,37 +285,42 @@ def _progressed(look: dict, prior_best: dict, blocking_before: int) -> bool:
 def _image_rule(settings, *, board: bool = False, run: dict | None = None) -> str:
     """How pictures get into a look — the generator when this PC has it, and what a picture may not pretend either way. The bench
     showed both sides: pages with no picture lost to every real site, and stock-looking photos of a real office cost its trust."""
-    honest = ("그림은 사실처럼 보이는 거짓을 만들지 않는다 — 실제로 있는 가게·사무실·상품·사람(고객·직원·후기 얼굴)을 찍은 사진인 척하는 그림은 "
-              "넣지 않는다. 그런 사진이 들어갈 자리는 비율이 맞는 자리 표시로 두고 무엇을 찍어 넣을지 적는다. 화면 속 제품 UI 는 그림이 아니라 "
-              "HTML 로 만들고 (실제 제품처럼 보이게 — 도형 몇 개로 줄인 도식은 제품을 보여 주지 못한다), 로고와 글자는 그림에 맡기지 않는다.")
+    honest = ("그림은 거짓 증거가 되지 않는다 — 사람 얼굴을 고객·직원·강사·후기의 얼굴로 내세우지 않고, 그림 옆의 글이 견본을 이 가게의 실제 모습이라고 "
+              "말하지 않는다. 화면 속 제품 UI 는 그림이 아니라 HTML 로 만들고 (실제 제품처럼 보이게 — 도형 몇 개로 줄인 도식은 제품을 보여 주지 "
+              "못한다), 로고와 글자는 그림에 맡기지 않는다.")
     model = imagegen.active(settings, run)
     if model is None:
-        return honest + " 이 작업은 그림 생성기를 쓰지 않는다 — 그림은 인라인 SVG·CSS 로 만들 수 있는 것만 쓴다."
+        return ("이 작업은 그림 생성기를 쓰지 않는다. 실제로 있는 것(곳·물건·음식·재료·손으로 하는 일)의 그림은 실제 사진 목록에서 찾는다: "
+                "mcp__beom-workbench__wb_design_photos(find=[영어로 적은 장면들]) 이 돌려준 그림(sheet)을 Read 로 보고, 맡긴 일에 맞는 것만 "
+                "wb_design_photos(take=[{id, file}]) 로 받는다. 맞는 사진이 없으면 다른 말로 한 번 더 찾고, 그래도 없으면 그 그림 없이 글과 배치로 "
+                "선다 — 비슷한 사진으로 때우거나 물건·사람을 SVG 로 그리지 않는다 (SVG·CSS 는 아이콘·로고·자료 그림·단순한 무늬까지다). 받은 사진은 "
+                "페이지 끝에 저작자 표시 한 줄(답의 credit)을 작은 글씨로 적고, 사용자가 자기 사진으로 바꿔야 할 자리면 <img> 에 "
+                "data-sample=\"무엇을 찍어 넣을지\" 를 적는다 (툴킷이 그 목록을 사용자에게 전한다). " + honest)
     # how one set of pictures is kept in one hand: a generator that takes reference pictures draws the rest after a first one;
     # one that does not has only the words of the prompt to go by
     one_set = (
-        "그림 한 벌은 기준 그림 한 장에서 잇는다: 이 화면의 그림체와 다시 나올 물건·사람이 가장 잘 보이는 그림 한 장을 먼저 만들어 Read 로 "
-        "확인하고 (브랜드 보드에서 만든 견본이 이 화면의 그림체면 그것이 기준이다), 나머지는 like=[그 그림의 이름] 으로 주문한다 — prompt 에 "
-        "그 그림에서 가져올 것(그림체, 그 물건)과 새로 그릴 장면을 적는다. 받은 그림들을 나란히 열어 견주고, 손이나 물건이 달라졌으면 다시 만든다 — "
-        "다시 만들어도 같은 물건이 다르게 나오면 그 물건을 한 그림에만 둔다. 코드로 그리는 도식에 그 물건이 다시 나오면 도식의 그것도 같은 "
-        "그림에서 온 것이어야 한다 (like 로 만든 그림을 쓰거나, 도식에서는 그 물건을 빼고 뜻만 그린다). "
-        "(실험: 한 장씩 따로 주문한 그림 여섯 장이 세 가지 손으로 나왔고, 이름을 가린 비교의 판정자들이 그것과 장면마다 달라진 배를 기계가 만든 티로 짚었다. "
-        "기준 그림을 보고 이어 그린 한 벌은 손이 하나로 읽혔지만, 판정자들은 장면마다 조금씩 달라진 배와 도식 속 다른 배를 여전히 짚었다). "
+        "같은 물건·인물이 여러 그림에 다시 나와야 할 때만 like=[앞 그림의 이름] 으로 이어 그린다: 그것이 가장 잘 보이는 한 장을 먼저 만들어 Read 로 "
+        "확인하고, prompt 에 그 그림에서 가져올 것과 새로 그릴 장면을 적는다. 다시 만들어도 다르게 나오면 그 물건을 한 그림에만 둔다. 그 밖의 "
+        "그림에는 like 를 쓰지 않는다 — 앞 그림의 물건·빛·구도까지 따라와 모두 같은 그림이 된다 (실험: 기준 그림에서 이어 그린 아홉 장이 모두 "
+        "같은 그릇에 같은 빛이었다). "
         if imagegen.ref_count(settings, run) else
         "여러 그림에 다시 나오는 물건·사람은 같은 것으로 보여야 한다: prompt 마다 그 "
-        "생김새(모양·색·재질)를 같은 말로 적고, 받은 그림들을 나란히 열어 견준 뒤 다르면 다시 만들거나 그 물건을 한 그림에만 둔다 "
-        "(실험: 이름을 가린 비교의 판정자들이 화풍이 섞인 것과 같은 물건이 장면마다 다르게 그려진 것을 기계가 만든 티로 거듭 짚었다). ")
+        "생김새(모양·색·재질)를 같은 말로 적고, 받은 그림들을 나란히 열어 견준 뒤 다르면 다시 만들거나 그 물건을 한 그림에만 둔다. ")
     return ("그림은 mcp__beom-workbench__wb_design_image(prompt, file, width, height) 로 만든다 (이 PC 에서 만든다 — 무료, 한 장에 2분 안쪽, 다른 작업이 그래픽 카드를 쓰면 그 작업이 끝날 때까지 기다린다 — 쓸 자리와 그림을 모두 정한 뒤 한 번에 함께 주문해 한 차례에 이어 만들게 한다). "
-            "이 브랜드의 세계에 있는 장면·재료·물건을 그리고, 그림체 하나를 정해 화면 끝까지 지킨다. 그림은 한 벌이다 — 만든 그림과 코드로 그린 "
-            "도형·아이콘·도식이 한 화면에서 같은 손으로 읽혀야 한다 (사진 같은 그림 옆에 납작한 도형 그림을 섞으면 둘 다 빌려 온 것으로 보인다 — "
-            "한쪽으로 정하거나, 색·선·질감을 둘이 함께 쓰게 한다). " + one_set + "업무 화면·대시보드에는 장식 그림을 넣지 "
-            "않는다 — 빈 상태처럼 그림이 할 일이 있는 곳에만. 사용자의 자료에 딸린 그림(반려동물·음식·물건 — 사람 얼굴은 빼고)은 장식이 아니라 "
-            "내용이다: 요청의 사실(종·색·모양)대로 견본을 만들어 제자리에 작게 넣는다 (보이는 크기의 두 배면 넉넉하다 — 작은 그림은 빨리 "
-            "만들어진다). 공개 페이지는 다르다: 첫 화면만이 아니라 구획마다 그림이 맡을 일(무엇을 받는지, "
-            "어떻게 진행되는지, 이 분야의 세계)을 정해 페이지 끝까지 가져간다 — 브랜드 보드에서 만든 그림을 화면에서 버리지 않는다. 뜻을 글자 "
-            "그대로 옮긴 흔한 비유 그림은 쓰지 않는다. 받은 그림은 Read 로 열어 모양이 어긋난 곳이 없는지, 색이 바탕과 맞는지 보고, 어긋나면 무엇이 어긋났는지 적고 prompt 를 고쳐 다시 만든다 — 다시 만들어도 "
-            "같은 곳이 어긋나면 이 생성기가 못 그리는 것이다: 같은 주문을 조금씩 바꿔 되풀이하지 않고 구도를 바꾸거나 코드로 그린다 "
-            "(실험: 같은 첫 화면 그림을 네 번 다시 만든 실행이 다른 실행의 세 배 가까이 걸렸다). " + honest
+            # The rule used to forbid pictures that look like photographs. Designers then painted everything, and a page of paintings of one
+            # bowl read as machine-made at first sight; the same generator, asked for a photograph, gave what a studio would shoot
+            "실제로 있는 것(곳·물건·음식·재료·손으로 하는 일)은 사진으로 주문한다 — prompt 를 \"Documentary photograph\" 로 시작하고, 어디서 오는 어떤 "
+            "빛인지, 렌즈와 거리·각도, 무엇이 어디에 어떤 상태로 있는지(쓰던 흔적·고르지 않은 모양까지), 색을 다루는 법을 단정하는 문장으로 적는다. 그림체로 "
+            "그리는 것은 파는 것이 그림이거나 사진으로 찍을 수 없을 때, 브랜드가 그림으로 말해 온 때다. 한 화면에서 사진과 그림체를 섞지 않는다. "
+            "한 벌로 보이게 하는 것은 빛과 색을 다루는 같은 문장이고, 대상·거리·각도는 그림마다 다르다. " + one_set +
+            "사용자가 실제 사진으로 바꿔야 할 그림은 견본이다: <img> 에 data-sample=\"무엇을 찍어 넣을지\" 를 적는다 (툴킷이 그 목록을 사용자에게 "
+            "전한다) — 화면에는 견본이라는 표시를 쓰지 않는다. 그림은 바탕과 색 온도가 맞아야 한다: 바탕색을 그림에서 가져오거나 그림의 색을 바탕에 "
+            "맞춘다. 자리는 그림이 하는 일의 무게만큼 — 이끄는 그림은 크게, 곁에 두는 그림은 작게 하고 모든 그림을 같은 크기로 놓지 않는다. "
+            "업무 화면·대시보드에는 장식 그림을 넣지 않는다 — 빈 상태처럼 그림이 할 일이 있는 곳에만. 사용자의 자료에 딸린 그림(반려동물·음식·물건 — "
+            "사람 얼굴은 빼고)은 장식이 아니라 내용이다: 요청의 사실(종·색·모양)대로 견본을 만들어 제자리에 작게 넣는다 (보이는 크기의 두 배면 넉넉하다 — "
+            "작은 그림은 빨리 만들어진다). 뜻을 글자 그대로 옮긴 흔한 비유 그림은 쓰지 않는다. 받은 그림은 Read 로 열어 모양이 어긋난 곳이 없는지, 색이 "
+            "바탕과 맞는지 보고, 어긋나면 무엇이 어긋났는지 적고 prompt 를 고쳐 다시 만든다 — 다시 만들어도 "
+            "같은 곳이 어긋나면 이 생성기가 못 그리는 것이다: 같은 주문을 조금씩 바꿔 되풀이하지 않고 구도를 바꾸거나 그 그림을 뺀다. " + honest
             # a board shows a direction; only some boards go on to screens, and every picture waits its turn on one graphics card
             + (" 브랜드 보드에서는 이 방향의 그림체를 보여 줄 견본만 만든다 — 화면에 쓸 그림 한 벌은 이 방향이 뽑힌 뒤 화면 단계에서 만든다 "
                "(보드 가운데 일부만 화면으로 가고, 그림은 그래픽 카드 한 대가 차례로 만든다 — 실험: 보드 단계에서 만든 그림 22장이 최종 "
@@ -315,7 +338,7 @@ ART_DIRECT = ("견줄 화면에 '페이지 전체' 그림이 있으면 그것부
               "본다. 아트 디렉터로서 두 가지를 적는다 — 실제 페이지에는 있고 내 화면에는 없는 것(그림과 그 쓰임, 글자 크기의 폭과 대비, 구획마다 "
               "달라지는 짜임과 리듬, 브랜드가 드러나는 방식, 여는 법과 맺는 법, 밀도와 마감), 그리고 내 화면에서 기계가 만든 티가 나는 것. 그 차이를 "
               "메운다: 그들의 배치·브랜드·문구·주장은 옮기지 않고, 이 시안의 개념과 세계를 지킨 채 실제 페이지의 마감까지 끌어올린다 (개념이 "
-              "나타나는 모습을 구획마다 바꾸고, 자리를 주고, 그림과 맺음까지 가져간다). 공개 페이지는 더 매끈해졌지만 어느 "
+              "나타나는 모습을 구획마다 바꾸고, 자리를 주고, 맺음까지 가져간다). 공개 페이지는 더 매끈해졌지만 어느 "
               "회사 것이어도 되면 더 나쁘다. 일하는 화면은 반대로 덜 다듬어진 채 개념만 큰 것이 더 나쁘다 — 견줄 실제 제품의 사용 화면만큼 "
               "마감된 뒤에 개성을 본다.")
 
@@ -330,7 +353,7 @@ START_PROMPT = ROLE + """
 <brief>
 {brief}
 </brief>
-
+{content}
 <references>
 만든 사람이 찍어 둔 같은 분야 서비스 화면 (Read 로 그림을 열어 볼 수 있다):
 {refs}
@@ -353,7 +376,7 @@ START_PROMPT = ROLE + """
 {{"directions": [{{"name": "방향 이름", "story": "이 방향에서 이 제품이 어떤 성격이 되는가 — 한두 줄", "position": {{"축 이름": "그 축의 두 값 가운데 하나"}},
 "colors": "바탕의 밝기, 강조색의 색상과 세기, 무채색에 섞을 기운 — 왜 이 제품에 맞는가",
 "type": "글꼴 성격",
-"imagery": "그림·무늬·아이콘을 어떻게 쓰는가 (빗대는 방향이면 그 대상에 왜·어떻게)"}}]}}
+"imagery": "그림·무늬·아이콘을 어떻게 쓰는가 — <content>의 그림이 사진이면 그 사진을 이 방향에서 어떻게 다루는가 (빗대는 방향이면 그 대상에 왜·어떻게)"}}]}}
 """
 
 BOARD_PROMPT = ROLE + """
@@ -362,7 +385,7 @@ BOARD_PROMPT = ROLE + """
 <brief>
 {brief}
 </brief>
-
+{content}
 <direction>
 {direction}
 </direction>
@@ -390,7 +413,7 @@ STRUCTURE_PROMPT = ROLE + """
 <brief>
 {brief}
 </brief>
-
+{content}
 <references>
 같은 분야 서비스 화면 (이 분야가 과업을 어떻게 푸는지 볼 때만 — 그대로 옮기지 않는다):
 {refs}
@@ -399,9 +422,9 @@ STRUCTURE_PROMPT = ROLE + """
 {skill_line}1. 정한다: 이 화면에서 사용자가 하러 오는 일(핵심 과업) 하나, 보조 과업 둘셋, 화면에 놓을 정보의 우선순위. 기능 목록이나 데이터의
    필드 순서가 아니라 사용자가 하는 일에서 시작한다. 정보 하나는 한 번, 한 방식으로만 보인다. 자주 하는 일일수록 동작이 적어야 한다 —
    단계 하나하나가 정말 필요한지 따진다.
-   """ + PUBLIC_PAGE + "\n   " + WORK_SCREEN + """ 공개 페이지면 초안도 끝까지 그린다 — 구획의 차례와 각 구획이 푸는 물음까지가 구조다.
+   {craft} 공개 페이지면 초안도 끝까지 그린다 — 구획의 차례와 각 구획이 푸는 물음까지가 구조다.
 2. 구조가 서로 다른 초안 {n}개 — struct-1.html … struct-{n}.html. '서로 다르다'는 핵심 과업을 푸는 방식(무엇을 어디에 어떤 순서로
-   놓고 어떻게 다음 행동으로 가는가)이 다르다는 뜻이다 — 같은 배치의 변형이 아니다. 실제에 가까운 문구·숫자로 채운다 (brief 의 것).
+   놓고 어떻게 다음 행동으로 가는가)이 다르다는 뜻이다 — 같은 배치의 변형이 아니다. 실제에 가까운 문구·숫자로 채운다 (brief 의 것). {use}
    내용에 딸린 그림(사용자 데이터의 사진·이미지)이 있는 제품이면 그 자리와 크기도 구조의 일부로 정한다 (회색 상자로).
    흑백·회색과 시스템 글꼴만, 장식·아이콘 없이 상자와 글자로 — 구조만 보이게.
 3. 상태와 극단값을 따져 본다 — 0개·1개·많음·긴 글·서로 맞지 않는 상태에서 각 초안이 어떻게 되는지.
@@ -493,7 +516,7 @@ SCREEN_PROMPT = ROLE + """
 <brief>
 {brief}
 </brief>
-
+{content}
 <structure>
 구조 초안: {struct} (Read 로 HTML 을 연다) — {idea}
 핵심 과업: {task} / 정보 우선순위: {priority}
@@ -518,7 +541,8 @@ SCREEN_PROMPT = ROLE + """
    요소마다 무엇을 알려 주는지 답할 수 있어야 남긴다. 색 하나에는 의미 하나. 글자 크기·선·모서리·그림자는 정해 둔 단계만 쓴다 (툴킷이 가짓수를 잰다).
    구획은 여백과 바탕의 톤으로 먼저 나누고 선은 그것으로 안 될 때만 — 툴킷이 테두리 두른 상자 수를 실제 제품과 같은 방법으로 잰다.
    상태마다 보일 것과 안 보일 것을 정한다.
-   """ + PUBLIC_PAGE + "\n   " + WORK_SCREEN + """
+   {craft}
+   {use}
    실제 내용으로 디자인한다 — 실제 문구·숫자, 그리고 이 제품이 실제로 보여 줄 내용에 딸린 그림(사용자 데이터의 사진·이미지)은 실제 제품이
    그것을 얻는 곳(사용자가 넣는 것·공개 자료)에서 온 실제 그림으로 넣고, 그 그림이 없을 때의 모습도 정한다. 내용이 빠져 글자와 선만 남은
    화면은 실제 제품 옆에서 버티지 못한다 (툴킷이 그림이 차지한 면적을 잰다). 장식·아이콘은 인라인 SVG 한 벌.
@@ -535,7 +559,7 @@ REFINE_PROMPT = ROLE + """
 <brief>
 {brief}
 </brief>
-
+{content}
 <review>
 화면 관찰: {verdict}
 고칠 것: {fixes}
@@ -547,7 +571,9 @@ REFINE_PROMPT = ROLE + """
 고칠 것이 brief 가 보이라고 한 내용을 지우게 되면 지우지 않는다 — brief 가 우선한다. 그 내용을 한 단위로 묶거나 무게를 나누어 지적을 푼다.
 고칠 것을 모두 반영하고, mcp__beom-workbench__wb_screen_shot(files=[".beom/design/{stem}.html"], both=true, measure=true) 한 번으로
 PC·휴대폰을 찍고 툴킷이 잰 것을 받아, 직접 보고 지적이 실제로 풀렸는지·새 문제가 없는지 확인한다 (""" + SELF_CHECK + """).
-""" + WORK_SCREEN + "\n" + ART_DIRECT + " " + FRAME_CHECK + """ 고침은 이 시안의 브랜드 개념 안에서 한다 — 지적을 풀려고 개념을 걷어 내 흔한 모습으로 돌아가면 다른 시안과 구분되지 않는다.
+{craft}
+{use}
+""" + ART_DIRECT + " " + FRAME_CHECK + """ 고침은 이 시안의 브랜드 개념 안에서 한다 — 지적을 풀려고 개념을 걷어 내 흔한 모습으로 돌아가면 다른 시안과 구분되지 않는다.
 고치지 않은 고칠 점이 있으면 (brief 와 부딪히거나, 고치면 더 나빠진다고 본 것) declined 에 그 까닭과 함께 적는다 — 다음 리뷰가 그 까닭을 본다.
 마지막에 JSON 하나로만: {{"file": "{stem}.html", "declined": [{{"fix": "고치지 않은 고칠 점", "why": "까닭"}}]}}
 """
@@ -1483,7 +1509,21 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
             log(step, **data)
 
     from beom_workbench.core import designskills
-    guides = {st: designskills.guide(settings, st, run) for st in ("structure", "brand", "board", "screen")}
+    # What must be on the screen, its words and each picture's job come before any drawing (core/designcontent). A planner that gave no
+    # plan does not stop the studio: the designers then work from the brief alone, and the record says so.
+    cg = designskills.guide(settings, "content", run)
+    asked = _run_designer(settings, run, work, designcontent.PROMPT.format(brief=brief, guide=cg["text"]), CONTENT_TOOLS)
+    cost += asked.get("cost_usd", 0)
+    plan = designcontent.parse(_objects_of(asked.get("text") or ""))
+    surface, content = (plan or {}).get("surface"), designcontent.block(plan)
+    if plan:
+        (work / "content.json").write_text(designcontent.dumps(plan), encoding="utf-8")
+    note("content", surface=surface, answers=len((plan or {}).get("answers") or []), pictures=len((plan or {}).get("pictures") or []),
+         missing=designcontent.questions(plan), took=_took([asked]), **({} if plan else {"error": asked.get("error") or "내용 기획의 답을 읽지 못함"}))
+    rule = {"craft": designreview.craft(surface), "content": content, "use": designcontent.USE if plan else ""}
+    seen_by = {"surface": surface, "content": content}
+
+    guides = {st: designskills.guide(settings, st, run, surface=surface) for st in ("structure", "brand", "board", "screen")}
     gtext = {st: g["text"] for st, g in guides.items()}
     measured = designparts.packs(settings)  # 설치된 부품 스타일 팩과 잰 모습 (없으면 손으로 짠 부품 세트)
     parts_rule = _parts_rule(settings)
@@ -1510,7 +1550,7 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
     cap_error = "작업 예산을 사용했습니다. 검토가 끝나지 않은 시안에는 통과 표시를 붙이지 않습니다."
 
     def structure() -> dict:
-        res = _run_designer(settings, run, work, STRUCTURE_PROMPT.format(brief=brief, refs=ref_lines, n=STRUCTURES,
+        res = _run_designer(settings, run, work, STRUCTURE_PROMPT.format(brief=brief, **rule, refs=ref_lines, n=STRUCTURES,
                                                                          guide=gtext["structure"], skill_line=_skill_line(gtext["structure"])))
         info = _last_json(res.get("text") or "", "structures")
         meta = next((j for j in _objects_of(res.get("text") or "") if isinstance(j, dict) and "structures" in j), {})
@@ -1521,7 +1561,7 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
 
     def brands() -> dict:
         axes = " / ".join(f"{name} — {lo.split(' — ')[0]} 또는 {hi.split(' — ')[0]}" for name, lo, hi in AXES)
-        res = _run_designer(settings, run, work, START_PROMPT.format(brief=brief, refs=ref_lines, n=EXPLORE, axes=axes,
+        res = _run_designer(settings, run, work, START_PROMPT.format(brief=brief, content=content, refs=ref_lines, n=EXPLORE, axes=axes,
                                                                      field=_field_facts(root, refs) or "(잰 화면 없음)", guide=gtext["brand"],
                                                                      skill_step=_skill_step(gtext["brand"])), PLAN_TOOLS)
         dirs = [d for d in (_last_json(res.get("text") or "", "directions") or []) if isinstance(d, dict)][:EXPLORE]
@@ -1537,7 +1577,7 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
         def board(i: int, d: dict):
             sysfile = f"brand-{i + 1}-system.css"
             return lambda: _run_designer(settings, run, work, BOARD_PROMPT.format(
-                brief=brief, file=f"brand-{i + 1}.html", direction=json.dumps(d, ensure_ascii=False, indent=1),
+                brief=brief, content=content, file=f"brand-{i + 1}.html", direction=json.dumps(d, ensure_ascii=False, indent=1),
                 parts_arg=_parts_arg(measured), sysfile=sysfile, parts_rule=parts_rule, image_rule=_image_rule(settings, board=True, run=run),
                 guide=gtext["board"], skill_step=_skill_step(gtext["board"])))
         if spent("boards", res.get("cost_usd", 0)):
@@ -1639,7 +1679,7 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
             x = by_file.get(it["label"] + ".html") or {}
             said = f"디자이너의 설명 — {x.get('idea') or ''} / 상태·극단값: {x.get('states') or ''}" if x.get("idea") or x.get("states") else ""
             it["note"] = " / ".join(y for y in (said, it.get("note")) if y)  # keep what the capture could not see
-        return designreview.run(settings, run, brief, shots, [], kind="structure", bench=bench)
+        return designreview.run(settings, run, brief, shots, [], kind="structure", bench=bench, **seen_by)
     rv = br.get("review") or {"ok": False, "error": "디렉션 리뷰를 돌리지 못함", "cost_usd": 0}
     cost += rv.get("cost_usd", 0)
     if not rv.get("ok"):
@@ -1746,7 +1786,7 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
         sp = next((y for y in picks if y["label"] == c["struct"]), {})
         si = sinfo.get(c["struct"] or "", {})
         return lambda: _run_designer(settings, run, work, SCREEN_PROMPT.format(
-            brief=brief, stem=c["stem"], board=f"{x['label']}.html", name=c["name"], score=x["overall"], verdict=x["verdict"],
+            brief=brief, **rule, stem=c["stem"], board=f"{x['label']}.html", name=c["name"], score=x["overall"], verdict=x["verdict"],
             fixes=" / ".join(x["fixes"]) or "없음", struct=f"{c['struct']}.html" if c["struct"] else "(없음 — 핵심 과업에서 직접 정한다)",
             idea=si.get("idea") or "", task=meta.get("task") or "", priority=" > ".join(map(str, meta.get("priority") or [])),
             states=si.get("states") or "", sscore=sp.get("overall", 0), sverdict=sp.get("verdict") or "", sfixes=" / ".join(sp.get("fixes") or []) or "없음",
@@ -1826,7 +1866,7 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
         prior = {c["stem"]: {"fixes": c.get("review_fixes") or [], "declined": c.get("declined") or []}
                  for c in chosen if c.get("review_fixes") and any(f.stem == c["stem"] for f in looks)}
         rv = designreview.run(settings, run, brief, shots, [] if bench else refs, bench=bench, fixed=bench_scores or None,
-                              noted=request_notes or None, prior=prior or None)
+                              noted=request_notes or None, prior=prior or None, **seen_by)
         cost += rv.get("cost_usd", 0)
         sent = {f.stem for f in looks}
 
@@ -2035,7 +2075,7 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
         prior = {c["stem"]: c.get("best") or {} for c in todo}
         # Restrict the requested edit, but re-evaluate changed visual evidence even in checks-only mode.
         if "refine" not in gtext:
-            g = designskills.guide(settings, "refine", run)
+            g = designskills.guide(settings, "refine", run, surface=surface)
             gtext["refine"] = g["text"]
             note("skill_guide", used={"refine": g["used"]}, missing=g["missing"])
         checks_only = {c["stem"] for c in todo if not must(c) and not behind(c)}
@@ -2043,7 +2083,7 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
 
         def refine(c: dict):
             return lambda: _run_designer(settings, run, work, REFINE_PROMPT.format(
-                brief=brief, stem=c["stem"], verdict=c["verdict"],
+                brief=brief, **rule, stem=c["stem"], verdict=c["verdict"],
                 fixes=" / ".join(dict.fromkeys(_blocking(c.get("lint")) + designreview.blockers(c) + behind(c))),
                 bench=bench_block, position=_position_text(c.get("position")) or "(없음)",
                 measured=designreview.measured(c["variety"]) if c.get("variety") else "(없음)",
@@ -2147,9 +2187,12 @@ def _make_studio(settings, run, brief, refs, log, web, budget, root, work):
                         **({"lacks": c["rank_lacks"]} if c.get("rank_lacks") else {}),
                         **({"lint": c["lint"]} if c.get("lint") else {}),
                         **({"images": images[c["stem"]]} if images.get(c["stem"]) else {}),
+                        **({"photo_credits": credits} if (credits := _credits(work, images.get(c["stem"]) or [])) else {}),
+                        **({"samples": samples} if (samples := _samples(looks_dir / f"{c['stem']}.html")) else {}),
                         **({"parts": f".beom/looks/{designparts.PARTS_DIR}/"} if _imports_parts(looks_dir / f"{c['stem']}-system.css") else {})})
     scores_by = {f"bench-{i + 1}": x for i, x in enumerate(bench)}
     bench_out = [{**scores_by.get(s["label"], {}), "overall": s["overall"]} for s in bench_scores if s["label"] in scores_by] or bench
     return {"ok": bool(out), "looks": out, "bench": bench_out, "cost_usd": round(cost, 4), "steps": steps,
             **({"request_notes": request_notes} if request_notes else {}),
+            **({"missing_facts": designcontent.questions(plan)} if designcontent.questions(plan) else {}),
             **({} if out else {"error": "만든 시안이 없다"})}

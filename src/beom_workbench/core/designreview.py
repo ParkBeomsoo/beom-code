@@ -82,11 +82,14 @@ PUBLIC_PAGE = ("일하는 화면과 공개 페이지(처음 온 사람이 이해
                "달라야 한다 — 같은 카드 줄을 되풀이해 길이만 늘린 것은 짧은 페이지보다 못하다. 구획은 요청에 있는 사실을 풀어 보여 주는 것으로만 "
                "만든다: 없는 사실(후기·숫자·정책·기능)이 있어야 서는 구획은 만들지 않는다. 핵심 행동을 끝에서 다시 놓는 것과, 첫 화면이 줄여 말한 "
                "것을 아래에서 풀어 보이는 것은 반복이 아니다. 요청이 한 화면을 원하면 그대로 따른다. "
-               "공개 페이지에서 그림은 내용이다 — 파는 것의 실제 모습(제품 화면은 HTML 로 실제처럼), 이 브랜드만의 그림·질감, 이 분야의 세계를 "
-               "담은 장면이 구획마다 할 일을 맡는다. 글과 도형·알약 줄만으로 끝까지 간 페이지는 실제 사이트 옆에서 덜 끝난 것으로 읽혔다 (실험: "
+               "공개 페이지에서 그림은 내용이다 — 파는 것·하는 일·있는 곳의 실제 모습(제품 화면은 HTML 로 실제처럼)을 보여 주고, 그림마다 보는 "
+               "사람이 글로는 알 수 없는 것 하나를 알게 한다. 지워도 아무것도 모르게 되지 않는 그림은 뺀다. 그림이 이끄는 구획 다음에는 "
+               "글·표·여백이 이끄는 구획을 둔다. 글과 도형·알약 줄만으로 끝까지 간 페이지는 실제 사이트 옆에서 덜 끝난 것으로 읽혔다 (실험: "
                "이름을 가린 비교 여덟 번 모두). 기계가 만든 티도 같은 비교에서 나왔다: 생각 하나·부품 하나를 구획마다 되풀이한 것, 모든 구획이 "
                "같은 짜임(제목·한 줄·카드 줄)인 것, 한 가지 제목 글꼴과 한 가지 크기 차이로 끝까지 간 것, 같은 단추·안내를 여러 번 놓은 것, "
-               "페이지가 자기 예시를 설명하는 글, 지어낸 이름이 구획마다 다시 나오는 것, 만든 그림과 코드로 그린 도형의 화풍이 섞인 것, 같은 물건이 그림마다 다르게 그려진 것, 여는 곳(무엇의 페이지인지·길잡이)과 닫는 곳(맺음)이 빈 것. "
+               "페이지가 자기 예시를 설명하는 글, 지어낸 이름이 구획마다 다시 나오는 것, 만든 그림과 코드로 그린 도형의 화풍이 섞인 것, 같은 물건이 그림마다 다르게 그려진 것, 같은 물건·같은 빛·같은 구도가 그림마다 되풀이된 것, 글 한 줄이면 되는 수를 똑같은 네모·막대·점으로 "
+               "다시 그린 것, 첫 화면에서 말한 값을 바로 다음 구획이 같은 무게로 다시 말한 것, 제목이 답 대신 물음·구호로 끝나는 것, 그림과 "
+               "바탕의 색 온도가 어긋난 것, 여는 곳(무엇의 페이지인지·길잡이)과 닫는 곳(맺음)이 빈 것. "
                "브랜드의 생각은 구획마다 모습을 바꿔 나타난다 — 크게 한 번, 작게 한 번, 그림으로 한 번. "
                "페이지의 깊이도 실제와 견준다 — 툴킷이 잰 '페이지 전체'(길이·구획·글의 양·큰 그림)가 견줄 실제 페이지들 가운데 가장 얕은 곳에도 "
                "한참 못 미치면 방문자가 묻는 것을 덜 답한 페이지다 (실험: 실제 페이지의 절반 길이인 시안이 이름을 가린 비교마다 '구획이 적고 "
@@ -128,8 +131,23 @@ WORK_SCREEN = ("일하는 화면(앱·관리 도구·대시보드·날마다 여
                "틀: 제품 이름, 지금 보고 있는 것(날짜·곳·사람), 요청에 있는 일로 가는 길이 제자리에 있어 화면이 제품의 한 부분으로 보인다 — 요청에 없는 "
                "메뉴나 기능으로 채우지는 않는다. 이름만 든 빈 띠를 위에 두고 그 아래에 날짜와 제목을 다시 놓지 않는다: 화면 전체에 걸린 것은 한 띠에 "
                "모은다. 넓은 화면은 휴대폰 화면을 가운데 놓은 것이 아니고, 휴대폰은 PC 화면을 줄인 것이 아니다. "
+               "짜임: 매일 여는 도구는 창을 다 쓰는 한 판이다 — 창 폭과 높이를 일에 따라 몇 개의 단으로 나누고, 단은 가장자리까지 가며 바탕의 "
+               "차이나 선 하나로 갈린다. 가장 큰 단은 이 일의 주된 자료가 차지하고, 고른 것 하나의 내용과 할 일은 그 곁에 선다. "
+               "기계가 만든 앱 화면은 여기서 드러난다: 옅게 물든 바탕 위에 모서리 둥근 테두리 상자를 늘어놓은 것, 알릴 것이 있다고 상자 하나를 통째로 "
+               "옅은 빨강으로 칠한 것(문제는 그 줄·그 값·그 단추에서 드러나면 된다), 상자 묶음 아래로 화면 절반이 비는 것, 자료 사이가 모두 같은 "
+               "간격이라 묶음이 읽히지 않는 것, 소개 페이지만 한 큰 제목. "
                "다 만들면 실제 제품의 사용 화면과 같은 크기로 나란히 놓고 글자 크기의 단계, 줄 높이, 여백의 고름, 선과 모서리, 아이콘을 하나씩 견준다. "
                "덜 만든 것으로 보이면 개념을 더 얹지 말고 그 마감을 고친다.")
+
+# A page and a work screen are judged and made by different craft texts. Handing both to every designer and reviewer buried the one that
+# applied: the pages were made with the work screen's guide in hand, and never got the one on pictures
+CRAFT = {"public": PUBLIC_PAGE, "work": WORK_SCREEN}
+
+
+def craft(surface: str | None = None) -> str:
+    """The craft text for what is being made — both while it is not known which of the two it is."""
+    return CRAFT.get(surface or "") or f"{PUBLIC_PAGE}\n{WORK_SCREEN}"
+
 
 PROMPT = """너는 제품 디자인 팀의 시니어 디자인 디렉터다. 다른 사람이 만든 {what}을 처음 본다. 아래 그림 파일을 Read 로 직접 열어 본다
 (시안마다 PC·휴대폰 그림, 그리고 참고한 실제 서비스 화면). 그림 여러 장은 한 번에 함께 연다. 아래 그림이 시안의 지금 판 전부다 — 폴더의
@@ -153,8 +171,8 @@ PROMPT = """너는 제품 디자인 팀의 시니어 디자인 디렉터다. 다
 정체성과 절제 점수에 반영한다. 색·활자·정렬이 실제 작업을 돕는지 구체적인 화면 위치를 짚는다. 검사기 지적 0건은 심미적 완성도 점수가 아니다. 자동 검사 결과는 해당 화면의 실제 상태와 대조한다. 오탐은 이유와 함께 제외한다.{guide_note}
 {axes}
 {core_note}
-""" + PUBLIC_PAGE + "\n" + WORK_SCREEN + """
-
+{craft}
+{content_note}
 고칠 점 — 핵심 작업과 시각적 완성도에 영향을 주는 실제 결함만 심각한 것부터 많아야 6개. verdict에는 화면에서 본 구체적인 위치와 그 효과를 적는다. 점수로 취향을 정당화하지 않는다. 개수를 채우려 찾지 않는다 — 실제로 점수를 깎는 것만, 없으면 적게 낸다. 각 고침은 "[필수]"(통과를 막는 결함) 또는 "[권장]"(다듬기)으로 시작하고 하나의
 고침에는 하나의 일만 담는다. {fix_note}이 시안 안의 요소(화면의 어디인지)를 가리키고, 어느 기준 때문인지와 무엇을 이루어야 하는지를 쓴다
 (정해진 모양을 처방하지 않는다 — 방법은 그 시안의 디자인 시스템 안에서 디자이너가 정한다). 추상적인 말('더 세련되게')은 쓰지 않는다.
@@ -505,10 +523,16 @@ def look_views(look: dict, kind: str = "screen") -> list[tuple[str, str]]:
     return [(name, ", ".join(paths)) for name, paths in _views(look, kind)]
 
 
+CONTENT_CHECK = ("위 <content>는 그리기 전에 내용 기획자가 정한 것이다. must 인 답을 화면에서 하나씩 찾는다 — 없거나, 있어도 그것을 묻는 사람이 "
+                 "찾아 읽기 어려우면 [필수]로 낸다. 그림마다 맡은 일(proves)을 실제로 보여 주는지 본다 — 분위기만 남았거나 다른 그림과 같은 말을 "
+                 "하면 고칠 점이다. 그림의 수나 크기는 완성도가 아니다. missing 은 요청에 없는 사실이라 화면에 없는 것이 맞다.\n")
+
+
 def build_prompt(request: str, looks: list[dict], refs: list[dict], kind: str = "screen", bench: list[dict] | None = None,
                  fixed: list[dict] | None = None, root=None, noted: list[str] | None = None, guide: str = "",
-                 prior: dict[str, dict] | None = None) -> str:
-    """prior: {시안: {"fixes": [앞 판에 낸 고칠 점], "declined": [{"fix", "why"}]}} — 다듬은 판을 다시 볼 때 앞 리뷰가 낸 것과 디자이너의 답."""
+                 prior: dict[str, dict] | None = None, surface: str | None = None, content: str = "") -> str:
+    """surface·content: 무엇을 만드는가(공개 페이지·일하는 화면)와 내용 기획(designcontent.block).
+    prior: {시안: {"fixes": [앞 판에 낸 고칠 점], "declined": [{"fix", "why"}]}} — 다듬은 판을 다시 볼 때 앞 리뷰가 낸 것과 디자이너의 답."""
     rb = RUBRICS[kind]
 
     def facts(x: dict) -> str:
@@ -586,7 +610,7 @@ def build_prompt(request: str, looks: list[dict], refs: list[dict], kind: str = 
         fix_note += ("request_notes 는 아래 앞 리뷰의 의견에 없는 새 점만 쓴다 (같은 점을 말만 바꿔 다시 쓰지 않는다): "
                      + " / ".join(noted) + ". ")
     return PROMPT.format(what=rb["what"], request=intent_block(root, request.strip(), "design-request"), looks=look_lines, refs=ref_lines, anchors=rb["anchors"],
-                         axes=axes, core_note=core_note, bench=bench_block + prior_block, compare=compare, fix_note=fix_note, out_json=out_json + "}",
+                         axes=axes, core_note=core_note, craft=craft(surface), content_note=("\n" + content + CONTENT_CHECK) if content else "", bench=bench_block + prior_block, compare=compare, fix_note=fix_note, out_json=out_json + "}",
                          guide=guide, guide_note=(" <guide>의 점검 목록은 해당 과업에 필요한 항목만 참고한다. 실제 화면에서 확인한 영향이 있는 문제만 지적하며 평가 항목과 형식은 아래를 따른다."
                                                   if guide else ""))
 
@@ -720,7 +744,7 @@ def _num(v) -> float:
 
 def run(settings, run_: dict, request: str, looks: list[dict], refs: list[dict], kind: str = "screen",
         bench: list[dict] | None = None, fixed: list[dict] | None = None, noted: list[str] | None = None,
-        prior: dict[str, dict] | None = None) -> dict:
+        prior: dict[str, dict] | None = None, surface: str | None = None, content: str = "") -> dict:
     """리뷰어를 띄워 점수를 받는다 — {ok, looks: [...], bench: [...], bar, cost_usd} (리뷰어 실행은 core/review 와 같은 방식).
     bench는 대안을 비교할 때만 사용한다."""
     from beom_workbench.core import review
@@ -736,8 +760,9 @@ def run(settings, run_: dict, request: str, looks: list[dict], refs: list[dict],
     # 디자이너가 받은 것과 같은 출처의 점검 글(잠금 파일의 recipe — review:<kind>)로 본다. 블라인드 순위 판정자에게는 넣지 않는다: 실제 제품과
     # 견주는 잣대가 디자이너의 지침과 같은 글에 물들면 그 지침을 따른 시안이 실제보다 높아 보인다
     from beom_workbench.core import designskills
-    guide = designskills.guide(settings, f"review:{kind}", run_)["text"]
-    prompt = build_prompt(request, looks, refs, kind, bench, fixed, root=run_.get("target_root"), noted=noted, guide=guide, prior=prior)
+    guide = designskills.guide(settings, f"review:{kind}", run_, surface=surface)["text"]
+    prompt = build_prompt(request, looks, refs, kind, bench, fixed, root=run_.get("target_root"), noted=noted, guide=guide, prior=prior,
+                          surface=surface, content=content)
     # 멈춘 호출을 오래 기다리고 실패하면 앞의 디자이너 작업(수십 분)이 함께 버려진다 (실험: 브랜드 리뷰가 한 번 멈춰 17분의 작업을 잃었고
     # 같은 리뷰를 다시 돌리니 44초에 끝났다) — review._run 이 출력이 멈추면 끊고 한 번 더 시도한다. 일하는 중인 느린 리뷰어는 끊지 않는다
     out = review._run(settings, run_, prompt)

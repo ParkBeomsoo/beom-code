@@ -164,7 +164,7 @@ def default_root(settings) -> Path:
 
 
 def installed_defaults(settings) -> list[Path]:
-    """잠금 파일과 같은 커밋으로 설치된 기본 스킬 폴더 — 커밋이 다르면(잠금 파일이 바뀌었으면) 설치 안 됨으로 본다."""
+    """잠금 파일과 같은 커밋으로 설치된 기본 스킬 폴더 — 커밋이 다르거나 잠금 파일에 더해진 파일이 없으면 설치 안 됨으로 본다."""
     out = []
     for x in defaults():
         d = default_root(settings) / x["name"]
@@ -172,7 +172,7 @@ def installed_defaults(settings) -> list[Path]:
             pin = json.loads((d / _PIN).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if pin.get("commit") == x.get("commit") and (d / "SKILL.md").is_file():
+        if pin.get("commit") == x.get("commit") and all((d / rel).is_file() for rel in ("SKILL.md", *x["files"])):
             out.append(d)
     return out
 
@@ -303,11 +303,14 @@ def section(text: str, heading: str) -> str:
     return "\n".join(lines[start:]).strip() if start is not None else ""
 
 
-def guide(settings, stage: str, run: dict | None = None, agent_id: str = "claude") -> dict:
+def guide(settings, stage: str, run: dict | None = None, agent_id: str = "claude", surface: str | None = None) -> dict:
     """이 단계에 건넬 스킬 글 — {text, used: ["스킬/파일#절"], missing: [...]}. 쓸 스킬이 하나도 없으면 text 가 ''.
     스킬은 find() 가 돌려주는 것(툴킷 기본 → 사용자 설치, 또는 BEOM_WORKBENCH_DESIGN_SKILL 로 정한 것)에서 이름으로 찾는다."""
+    # a page for first-time visitors and a screen people work in need different texts (surface: "public" | "work"); a stage without a
+    # text of its own for that surface, or a surface nobody named, takes the stage's common one
     rec = recipe()
-    items = (rec.get("stages") or {}).get(stage) or []
+    stages = rec.get("stages") or {}
+    items = stages.get(f"{stage}:{surface}") or stages.get(stage) or []
     if not items:
         return {"text": "", "used": [], "missing": []}
     skills = {e["name"]: e for e in find(settings, run, (run or {}).get("agent") or agent_id)}

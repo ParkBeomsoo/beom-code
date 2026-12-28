@@ -28,6 +28,7 @@
 | Joern | Apache-2.0 | 데이터 흐름 |
 | impeccable 검출기 (npm `impeccable`, 버전 고정) | Apache-2.0 | 디자인 점검의 'AI 티' 검출 — `setup --apply design-detector` 로 툴킷 폴더에 받음 |
 | 기본 디자인 스킬 (커밋 고정, 글 파일만) — impeccable (pbakaus/impeccable), Hallmark (Nutlope/hallmark), frontend-design (anthropics/skills) | Apache-2.0 / MIT / Apache-2.0 | 시안·화면을 만드는 디자이너와 디자인 리뷰어의 지침 — `setup --apply design-skills` 로 툴킷 폴더에 받음 (파일마다 sha256 확인, `core/design-skills.lock.json`). 단계마다 어느 글을 쓸지는 그 파일의 `recipe` 가 정하고, 툴킷이 그 글을 지시에 그대로 넣는다 (수정하지 않음). 스킬 폴더에 든 라이선스 파일은 함께 받음 |
+| 시안용 실제 사진 — Wikimedia Commons (목록은 Hallmark 의 `scripts/photos.json`, 커밋·sha256 고정) | 사진마다 다름 (CC BY · CC BY-SA · CC0 등) | 그림 생성기를 쓰지 않는 작업에서 디자이너가 `wb_design_photos` 로 고른 사진만 받음. 저작자·라이선스를 함께 저장하고 화면에 표시하게 한다 |
 | unslop 디자인 스킬 (heydamir/unslop, 커밋 고정, 글 파일만) | CC-BY-4.0 — "unslop" by Damir Sokolovsky (heydamir), <https://github.com/heydamir/unslop> | 위와 같은 방식 — 방향 다섯 줄, 간격·세부·색·글꼴 다듬기 단계, AI 티 목록(`references/signs.md`)을 그대로(수정 없이) 지시에 넣는다 |
 | Basecoat (hunvreus/basecoat, npm `basecoat-css` 1.3.0 — 스타일 팩 CSS·스크립트, 같은 태그의 부품 문서) | MIT — `LICENSE.md` 를 함께 받음 | 시안·화면의 부품 (shadcn/ui 와 같은 부품을 클래스로) — `setup --apply design-parts` 로 툴킷 폴더에 받음 (파일마다 sha256 확인, `core/design-parts.lock.json`). 시안 폴더의 `parts/` 에 팩 CSS·스크립트·라이선스를 그대로(수정 없이) 복사하고, 디자이너에게 부품 문서를 그대로 건넨다 |
 | Lucide (npm `lucide-static` 1.87.0 — `icon-nodes.json`·`tags.json`) | ISC — `LICENSE` 를 함께 받음 | 시안·화면의 아이콘 — 위와 같은 방식으로 받고, 찾은 아이콘을 인라인 SVG 로 건넨다 |

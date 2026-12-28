@@ -187,7 +187,8 @@
     "scripts/fixtures/tailwind-fail/style.css": "520dac1bf1b9ac4c3c4e05506a91a804849413172ec500f9e21a01c94542c5fc",
     "scripts/fixtures/tailwind-pass/index.html": "7d7fb9c531b872458c049fc9bbed93edf8bf506f5f2fbff8d4a66ffc1f7e6cc2",
     "scripts/fixtures/tailwind-pass/style.css": "b3d42d5cd53476942b34253a2dcad284548302ce551bef56fb1af6f9d4c8ebbb",
-    "scripts/fixtures/waiver/index.html": "9ac592d4ea4fef4f33551b678ed9ce03570d8c3c8afaa23717446d41dbc106bc"
+    "scripts/fixtures/waiver/index.html": "9ac592d4ea4fef4f33551b678ed9ce03570d8c3c8afaa23717446d41dbc106bc",
+    "scripts/photos.json": "1ee6836583e8048400876351c0605bc3f08515fecfe68aca3712b9e75498bc65"
    }
   },
   {
@@ -218,6 +219,10 @@
    }
   }
  ],
+ "photos": {
+  "skill": "hallmark",
+  "file": "scripts/photos.json"
+ },
  "recipe": {
   "house": [
    "우선순위: brief 와 툴킷이 정한 방향의 자리(축 값) > 이 규칙 > 아래 스킬 글. 스킬 글이 분야·범주로 밝기·색·스타일을 고르라 하거나 테마를 뽑으라 해도 자리가 정한 것을 따른다.",
@@ -230,6 +235,27 @@
    "스킬 글끼리 다르면 더 구체적인 쪽을, 그래도 다르면 이 제품을 쓰는 사람과 상황에 맞는 쪽을 따른다."
   ],
   "stages": {
+   "content": [
+    {
+     "skill": "hallmark",
+     "file": "references/anatomy.md"
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/craft.md",
+     "sections": [
+      "6. Copy",
+      "8. Missing facts"
+     ]
+    },
+    {
+     "skill": "impeccable",
+     "file": "reference/clarify.md",
+     "sections": [
+      "Set the message hierarchy"
+     ]
+    }
+   ],
    "structure": [
     {
      "skill": "frontend-design",
@@ -244,6 +270,48 @@
      "file": "reference/critique-rubric.md",
      "sections": [
       "Cognitive Load Assessment"
+     ]
+    }
+   ],
+   "structure:public": [
+    {
+     "skill": "frontend-design",
+     "file": "SKILL.md",
+     "sections": [
+      "Ground your designs in the subject matter"
+     ]
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/layout.md",
+     "sections": [
+      "4. A section",
+      "5. Compositions",
+      "7. The page"
+     ]
+    }
+   ],
+   "structure:work": [
+    {
+     "skill": "frontend-design",
+     "file": "SKILL.md",
+     "sections": [
+      "Ground your designs in the subject matter",
+      "More on writing in design"
+     ]
+    },
+    {
+     "skill": "impeccable",
+     "file": "reference/critique-rubric.md",
+     "sections": [
+      "Cognitive Load Assessment"
+     ]
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/flow.md",
+     "sections": [
+      "App screens"
      ]
     }
    ],
@@ -337,6 +405,109 @@
      ]
     }
    ],
+   "screen:public": [
+    {
+     "skill": "impeccable",
+     "file": "reference/craft-floor.md"
+    },
+    {
+     "skill": "hallmark",
+     "file": "SKILL.md",
+     "sections": [
+      "The Floor"
+     ]
+    },
+    {
+     "skill": "unslop",
+     "file": "SKILL.md",
+     "sections": [
+      "1. Spacing",
+      "7. Details",
+      "8. Visuals",
+      "9. Motion"
+     ]
+    },
+    {
+     "skill": "frontend-design",
+     "file": "SKILL.md",
+     "sections": [
+      "More on writing in design"
+     ]
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/layout.md",
+     "sections": [
+      "4. A section",
+      "7. The page"
+     ]
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/imagery.md",
+     "sections": [
+      "5. Placing and treating photographs",
+      "7. Never"
+     ]
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/craft.md",
+     "sections": [
+      "7. Opening a section"
+     ]
+    }
+   ],
+   "screen:work": [
+    {
+     "skill": "impeccable",
+     "file": "reference/craft-floor.md"
+    },
+    {
+     "skill": "impeccable",
+     "file": "reference/operate.md"
+    },
+    {
+     "skill": "hallmark",
+     "file": "SKILL.md",
+     "sections": [
+      "The Floor"
+     ]
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/data-viz.md",
+     "sections": [
+      "Form first (before any drawing)",
+      "Construction (inline SVG written for the data, no chart library)",
+      "The dashboard bar"
+     ]
+    },
+    {
+     "skill": "unslop",
+     "file": "SKILL.md",
+     "sections": [
+      "1. Spacing",
+      "7. Details",
+      "8. Visuals",
+      "9. Motion"
+     ]
+    },
+    {
+     "skill": "frontend-design",
+     "file": "SKILL.md",
+     "sections": [
+      "More on writing in design"
+     ]
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/flow.md",
+     "sections": [
+      "App screens"
+     ]
+    }
+   ],
    "refine": [
     {
      "skill": "unslop",
@@ -351,6 +522,37 @@
      "file": "SKILL.md",
      "sections": [
       "Restraint and self-critique"
+     ]
+    }
+   ],
+   "refine:public": [
+    {
+     "skill": "unslop",
+     "file": "SKILL.md",
+     "sections": [
+      "Do not",
+      "Checklist"
+     ]
+    },
+    {
+     "skill": "frontend-design",
+     "file": "SKILL.md",
+     "sections": [
+      "Restraint and self-critique"
+     ]
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/layout.md",
+     "sections": [
+      "8. Before shipping"
+     ]
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/imagery.md",
+     "sections": [
+      "7. Never"
      ]
     }
    ],
