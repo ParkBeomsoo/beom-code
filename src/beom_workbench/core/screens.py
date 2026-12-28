@@ -270,6 +270,21 @@ def parts_of(shot: Path) -> list[Path]:
     return [f for _, f in sorted(got)]
 
 
+def drawn(shot: Path) -> bool:
+    """Something is on the picture — not one flat colour. For an address whose scripts are forbidden (a picture served with a sandbox
+    rule): it is shown, but the page cannot be asked what it holds."""
+    try:
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QImage
+    except ImportError:
+        return False
+    im = QImage(str(shot))
+    if im.isNull():
+        return False
+    im = im.scaled(64, 64, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+    return len({im.pixel(x, y) for x in range(im.width()) for y in range(im.height())}) > 1
+
+
 def page_sheet(shot: Path, parts: list[Path] | None = None) -> Path | None:
     """A whole page on one picture: its frames scaled down and laid left to right, row after row, on grey (so a frame's edge is not read
     as part of the page). For whoever must weigh the page past its first screen — a judge ranking it beside other pages, a designer

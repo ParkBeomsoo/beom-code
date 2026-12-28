@@ -7291,7 +7291,8 @@ def wb_design_refs(urls: list[str], mobile: bool = False, whole: bool = False) -
     (검색 결과·대표 작품 페이지)를 찍어 .beom/refs/ 에 남긴다 (최대 4개). 결과의 shot 을 직접 열어 본다 — 화면이면 색 분위기·글꼴·사진/
     그림 쓰는 법·배치를, 결과물이면 그 품질(화질·장면의 정교함·분량·목록에서 보이는 첫인상)을 뽑아 우리 결과(wb_media_look)와 견준다. 베끼지 않고 원리만.
     whole=true: 페이지를 끝까지 찍는다 (소개 페이지처럼 첫 화면 아래가 중요한 것) — shot 은 첫 화면, whole 은 스크롤해 내려가며 본 화면을 차례로
-    줄여 놓은 한 장, 가까이 볼 조각은 parts.
+    줄여 놓은 한 장, 가까이 볼 조각은 parts, pictures 는 그 페이지에 실린 큰 그림의 주소. 앱·업무 화면을 만들 때 볼 것은 소개 문구가 아니라 제품의
+    실제 사용 화면이다 — 기능 소개·도움말 페이지를 whole=true 로 찍고 pictures 가운데 제품 화면인 것을 urls 로 다시 열어 본다.
     바깥 사이트에 접속하는 일이라 웹 권한 규칙을 따른다 (묻기면 사용자에게 한 번 묻는다). 화면은 쿠키·저장소 없이 새로 연다."""
     from beom_workbench.common.response import ToolError
     from beom_workbench.core import screens
@@ -7354,7 +7355,7 @@ def wb_design_refs(urls: list[str], mobile: bool = False, whole: bool = False) -
         if shot and (result.get("visible_password") or re.search(r"human verification|verify (?:that )?you are human", body, re.I)):
             errors = ["로그인 또는 사람 확인 화면이 열렸습니다"]
             shot = None
-        elif shot and not (body or result.get("links") or result.get("visual")):
+        elif shot and not (body or result.get("links") or result.get("visual") or (not result.get("title") and screens.drawn(Path(shot)))):
             errors = ["참고 화면의 내용이 표시되지 않았습니다"]
             shot = None
         store = bool(shot) and _store_listing(url)
@@ -7362,6 +7363,7 @@ def wb_design_refs(urls: list[str], mobile: bool = False, whole: bool = False) -
         sheet = screens.page_sheet(Path(shot), frames) if frames else None
         shots.append({"url": url, "ok": bool(shot) and not store, "shot": shot, "title": result.get("title"), "errors": errors,
                       **({"whole": str(sheet), "parts": [str(f) for f in frames]} if sheet else {}),
+                      **({"pictures": result["pictures"]} if whole and result.get("pictures") else {}),
                       **({"closed": result["uncovered"]} if result.get("uncovered") else {}),
                       **({"not_ui": STORE_NOTE} if store else {})})
     captured = [shot for shot in shots if shot["shot"] and not shot.get("not_ui")]

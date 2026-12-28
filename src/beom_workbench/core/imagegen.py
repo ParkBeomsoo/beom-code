@@ -292,9 +292,11 @@ def budget_mb(m: dict, w: int, h: int) -> int | None:
     """The graphics memory one picture may use, or None when the model has no figure for it. As little as keeps the picture the same:
     the last stage (latent to picture) must fit whole, because the engine otherwise works in tiles and the colours shift. That stage's
     need grows with the picture's area (the lock's "decode": measured on five sizes). Less memory is also faster here: with no budget
-    the engine filled an 8 GB card and one step took 10-25 s instead of 3, with the card idle in between (measured, same pixels)."""
+    the engine filled an 8 GB card and one step took 10-25 s instead of 3, with the card idle in between (measured, same pixels).
+    The drawing steps need a part that does not shrink with the picture ("floor_mb"): at 512 x 512 the last stage alone gave 737 MB
+    while a step needed 787, and 902 with two reference pictures (measured), so every small picture failed."""
     d = m.get("decode") or {}
-    return int(w * h / 1e6 * d["mb_per_megapixel"] + d["base_mb"]) if d else None
+    return max(int(w * h / 1e6 * d["mb_per_megapixel"] + d["base_mb"]), int(d.get("floor_mb") or 0)) if d else None
 
 
 def _short(m: dict, budget: int | None) -> str:

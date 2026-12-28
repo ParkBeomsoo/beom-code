@@ -22,7 +22,7 @@
    "steps": 16,
    "refs": 2,
    "ref_pixels": 400000,
-   "decode": {"mb_per_megapixel": 2510, "base_mb": 80},
+   "decode": {"mb_per_megapixel": 2510, "base_mb": 80, "floor_mb": 1200},
    "holds_ram_gb": 7,
    "args": ["--sampling-method", "euler", "--conv-direct", "auto,vae=on"],
    "files": {

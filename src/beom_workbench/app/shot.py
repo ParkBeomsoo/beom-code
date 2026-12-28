@@ -1416,7 +1416,7 @@ def main() -> int:
         miss = [t for t in res.get("missing", []) if not (said and str(t) in said)]  # 대화 상자에 뜬 글도 사용자가 본 글이다
         if p.get("dump"):  # 문서 받기 — 스크립트로 그린 페이지의 글과 링크
             cur.update(text=res.get("text") or "", links=res.get("links") or [], pw=bool(res.get("pw")),
-                       visible_password=bool(res.get("visiblePassword")), visual=bool(res.get("visual")))
+                       visible_password=bool(res.get("visiblePassword")), visual=bool(res.get("visual")), pictures=res.get("pictures") or [])
         cur.update(ok=True, title=res.get("title"), found=res.get("found", []) + [t for t in res.get("missing", []) if t not in miss],
                    missing=miss, selectors_missing=res.get("smissing", []))
         if cur.get("_seen"):
@@ -1967,6 +1967,7 @@ def main() -> int:
             QTimer.singleShot(0, lambda i=state["i"]: next_page(i))
             return
         p = pages[state["i"]]
+        # pictures: those large enough to read a product screen in (a shot of a signed-in screen sits on a public page as one picture)
         js = """(() => { const t = document.body ? document.body.innerText : ""; const want = %s, sel = %s, dump = %s;
           const visible = (e, size) => { const r = e.getBoundingClientRect(); return r.width >= size && r.height >= size && getComputedStyle(e).visibility === "visible"; };
           return JSON.stringify({ title: document.title, height: document.documentElement.scrollHeight,
@@ -1975,6 +1976,8 @@ def main() -> int:
                    text: dump ? t.slice(0, 200000) : undefined, pw: dump ? !!document.querySelector("input[type=password]") : undefined,
                    visiblePassword: dump ? [...document.querySelectorAll("input[type=password]")].some((e) => visible(e, 1)) : undefined,
                    visual: dump ? [...document.querySelectorAll("img, video, canvas, svg")].some((e) => visible(e, 48) && (e.tagName !== "IMG" || e.naturalWidth > 0)) : undefined,
+                   pictures: dump ? [...new Map([...document.images].filter((i) => /^https?:/.test(i.currentSrc) && i.naturalWidth >= 800 && i.naturalHeight >= 400)
+                     .map((i) => [i.currentSrc, { url: i.currentSrc, width: i.naturalWidth, height: i.naturalHeight, alt: (i.alt || "").trim().replace(/\\s+/g, " ") }])).values()] : undefined,
                    links: dump ? [...document.querySelectorAll("a[href]")].slice(0, 400).map((a) => [(a.innerText || a.title || a.getAttribute("aria-label") || "").trim().replace(/\\s+/g, " ").slice(0, 80), a.href]) : undefined }); })()""" % (
             json.dumps(p.get("visible") or [], ensure_ascii=False), json.dumps(p.get("selectors") or [], ensure_ascii=False),
             "true" if p.get("dump") else "false")

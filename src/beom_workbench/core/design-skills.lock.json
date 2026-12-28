@@ -263,6 +263,13 @@
      "sections": [
       "Direction"
      ]
+    },
+    {
+     "skill": "impeccable",
+     "file": "reference/mode-operate.md",
+     "sections": [
+      "Directions"
+     ]
     }
    ],
    "board": [
@@ -293,10 +300,23 @@
      "file": "reference/craft-floor.md"
     },
     {
+     "skill": "impeccable",
+     "file": "reference/operate.md"
+    },
+    {
      "skill": "hallmark",
      "file": "SKILL.md",
      "sections": [
       "The Floor"
+     ]
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/data-viz.md",
+     "sections": [
+      "Form first (before any drawing)",
+      "Construction (inline SVG written for the data, no chart library)",
+      "The dashboard bar"
      ]
     },
     {
