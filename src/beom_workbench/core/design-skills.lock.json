@@ -256,66 +256,7 @@
      ]
     }
    ],
-   "structure": [
-    {
-     "skill": "frontend-design",
-     "file": "SKILL.md",
-     "sections": [
-      "Ground your designs in the subject matter",
-      "More on writing in design"
-     ]
-    },
-    {
-     "skill": "impeccable",
-     "file": "reference/critique-rubric.md",
-     "sections": [
-      "Cognitive Load Assessment"
-     ]
-    }
-   ],
-   "structure:public": [
-    {
-     "skill": "frontend-design",
-     "file": "SKILL.md",
-     "sections": [
-      "Ground your designs in the subject matter"
-     ]
-    },
-    {
-     "skill": "hallmark",
-     "file": "references/layout.md",
-     "sections": [
-      "4. A section",
-      "5. Compositions",
-      "7. The page"
-     ]
-    }
-   ],
-   "structure:work": [
-    {
-     "skill": "frontend-design",
-     "file": "SKILL.md",
-     "sections": [
-      "Ground your designs in the subject matter",
-      "More on writing in design"
-     ]
-    },
-    {
-     "skill": "impeccable",
-     "file": "reference/critique-rubric.md",
-     "sections": [
-      "Cognitive Load Assessment"
-     ]
-    },
-    {
-     "skill": "hallmark",
-     "file": "references/flow.md",
-     "sections": [
-      "App screens"
-     ]
-    }
-   ],
-   "brand": [
+   "direction": [
     {
      "skill": "frontend-design",
      "file": "SKILL.md",
@@ -340,7 +281,7 @@
      ]
     }
    ],
-   "board": [
+   "opening": [
     {
      "skill": "frontend-design",
      "file": "SKILL.md",
@@ -360,6 +301,73 @@
     {
      "skill": "unslop",
      "file": "references/visuals.md"
+    }
+   ],
+   "opening:public": [
+    {
+     "skill": "frontend-design",
+     "file": "SKILL.md",
+     "sections": [
+      "Design principles"
+     ]
+    },
+    {
+     "skill": "unslop",
+     "file": "SKILL.md",
+     "sections": [
+      "2. Color",
+      "3. Icons",
+      "5. Type"
+     ]
+    },
+    {
+     "skill": "unslop",
+     "file": "references/visuals.md"
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/layout.md",
+     "sections": [
+      "4. A section",
+      "5. Compositions",
+      "7. The page"
+     ]
+    }
+   ],
+   "opening:work": [
+    {
+     "skill": "frontend-design",
+     "file": "SKILL.md",
+     "sections": [
+      "Design principles"
+     ]
+    },
+    {
+     "skill": "unslop",
+     "file": "SKILL.md",
+     "sections": [
+      "2. Color",
+      "3. Icons",
+      "5. Type"
+     ]
+    },
+    {
+     "skill": "unslop",
+     "file": "references/visuals.md"
+    },
+    {
+     "skill": "impeccable",
+     "file": "reference/critique-rubric.md",
+     "sections": [
+      "Cognitive Load Assessment"
+     ]
+    },
+    {
+     "skill": "hallmark",
+     "file": "references/flow.md",
+     "sections": [
+      "App screens"
+     ]
     }
    ],
    "screen": [
@@ -574,16 +582,7 @@
      ]
     }
    ],
-   "review:structure": [
-    {
-     "skill": "impeccable",
-     "file": "reference/critique-rubric.md",
-     "sections": [
-      "Cognitive Load Assessment"
-     ]
-    }
-   ],
-   "review:brand": [
+   "review:opening": [
     {
      "skill": "unslop",
      "file": "references/signs.md",

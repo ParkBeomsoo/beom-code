@@ -2637,9 +2637,9 @@ def _design_gate(run: dict, steps: list[dict], picks: list[dict], look: list[str
                   and x.get("ready") is not False and designreview.passed(x)
                   and (rec.get("ready") is False or designreview.better(x, rec))]
         if better:
-            label, x = max(better, key=lambda t: designreview.standing_key(t[1]))
-            problems.append(f"추천 시안보다 독립 리뷰가 더 좋게 본 시안이 있다 — '{label}' ({designreview.describe(x)}) vs 추천 "
-                            f"'{design.get('choice')}' ({designreview.describe(rec)}). 그 시안을 추천(choice)으로 하고 options·looks 를 그 순서로 낸다")
+            label, x = max(better, key=lambda t: t[1].get("overall") or 0)
+            problems.append(f"추천 시안보다 독립 리뷰가 더 좋게 본 시안이 있다 — '{label}' (리뷰 {x.get('overall') or 0:g}점) vs 추천 "
+                            f"'{design.get('choice')}' (리뷰 {rec.get('overall') or 0:g}점). 그 시안을 추천(choice)으로 하고 options·looks 를 그 순서로 낸다")
         # the look the person will see must be the one reviewed — changed after its review means reviewed again, however many times
         if rec is None:
             problems.append("시안을 독립 디자인 리뷰에 받지 않았다 (또는 리뷰 뒤에 고쳤다) — 새 화면이면 wb_design_studio(brief) 로 디자인 스튜디오에 "
@@ -7202,8 +7202,8 @@ def _add_review_cost(run: dict, cost: float) -> None:
 @_record_refusal
 def wb_design_studio(brief: str) -> dict:
     """디자인 스튜디오에 새 화면 디자인을 맡긴다 — 툴킷이 디자이너 팀처럼 진행한다: 전담 디자이너(새 맥락의 에이전트, 디자인 지침·찍어 둔
-    참고 화면만 가진다)가 방향이 다른 핵심 화면 넷을 그리고, 독립 리뷰어가 아트 디렉터처럼 둘을 고르고, 고른 방향마다 디자인 시스템
-    (색 역할·글자·간격 단계·부품, *-system.css)을 세워 화면을 다시 그리며 리뷰 기준을 넘을 때까지 다듬는다 (수십 분 걸린다).
+    참고 화면만 가진다)가 화면에 있어야 할 내용을 먼저 정하고, 방향이 다른 진짜 첫 화면 넷을 그리고, 독립 리뷰어가 아트 디렉터처럼 둘을 고르고,
+    고른 첫 화면을 이어받아 디자인 시스템(색 역할·글자·간격 단계·부품, *-system.css)과 함께 끝까지 완성한 뒤 한 번 다듬는다 (수십 분 걸린다).
     brief: 디자이너에게 줄 요약 — 무엇을 하는 앱인지, 쓰는 사람, 핵심 화면과 그 화면의 정보·단추, 사용자가 정한 것(형태·데이터), 참고 사례에서
     본 점. 핵심 화면·기능은 계획에 낼 것과 같은 목록이다 (설계가 정하고 시안은 모습을 입힌다 — brief 에 없는 기능은 그리지 않는다). 참고 화면은 먼저 wb_design_refs 로 찍어 둔다 (스튜디오가 그 그림을 쓴다).
     brief 는 사실과 제약을 적는다 (무엇이 참인지, 무엇을 보이고 무엇을 지어내면 안 되는지) — 모습은 정하지 않는다: 크기·분량·배치·색, '최소한의'·'작게'
@@ -7228,7 +7228,7 @@ def wb_design_studio(brief: str) -> dict:
     import hashlib
     studio_root = Path(run["target_root"]).resolve()
     ref_key = sorted((r["url"], designreview.fingerprint([studio_root / r["shot"]])) for r in refs)
-    identity = ["studio-v5", " ".join(str(brief).split()), ref_key, run.get("agent"), run.get("model"), run.get("effort")]
+    identity = ["studio-v6", " ".join(str(brief).split()), ref_key, run.get("agent"), run.get("model"), run.get("effort")]
     studio_key = hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode("utf-8")).hexdigest()
 
     def signature(looks):
@@ -7275,9 +7275,14 @@ def wb_design_studio(brief: str) -> dict:
     threading.Thread(target=beat, daemon=True).start()
     inbox.log(settings, run["id"], "design_studio", step="begin")  # 이 사이에 찍힌 참고 화면은 스튜디오 디자이너의 것 (_design_refs own)
     from beom_workbench.common.response import ToolError
+
+    def studio_log(step, **d):
+        inbox.log(settings, run["id"], "design_studio", step=step, **d)
+        if step == "room_wait":  # said where the person looks — a studio that waits without a word reads as stuck
+            inbox.log(settings, run["id"], "activity", text=d["why"])
     try:
         res = designstudio.run_studio(settings, run, str(brief), refs, web=web, budget=_budget_left(run),
-                                      log=lambda step, **d: inbox.log(settings, run["id"], "design_studio", step=step, **d))
+                                      log=studio_log)
     except (ToolError, OSError, RuntimeError) as e:  # a capture or other toolkit step failed — say what the designers already made, as a failed step does
         work = Path(run["target_root"]).resolve() / ".beom" / "design"
         made = sorted(f.name for f in work.glob("*.html")) if work.is_dir() else []
@@ -7294,7 +7299,6 @@ def wb_design_studio(brief: str) -> dict:
     inbox.log(settings, run["id"], "design_review", looks=[
         {"label": Path(x["file"]).stem, "overall": x["overall"], "bar": x.get("bar") or 0, "scores": x.get("scores") or {},
          "verdict": x["verdict"], "fixes": x["fixes"], "ready": x.get("ready"), "blockers": x.get("blockers") or [],
-         **({"standing": x["standing"], "bench_n": x.get("bench_n")} if x.get("standing") is not None else {}),
          "file": x["file"],
          "fp": designreview.fingerprint([root / x["file"]]), "by": "studio"} for x in res["looks"]])
     bench_urls = [b["url"] for b in res.get("bench") or [] if b.get("url")]

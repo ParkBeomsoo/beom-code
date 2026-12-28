@@ -227,6 +227,18 @@ def free_gb() -> float | None:
         return None
 
 
+CPU_BUSY = 70  # limit: over this the PC is busy and one more job waits its turn (the PC-wide rule)
+
+
+def cpu_now(seconds: float = 2.0) -> float | None:
+    """How busy the processor is right now, in percent over a short while; None when it cannot be read."""
+    try:
+        import psutil  # noqa: PLC0415
+        return psutil.cpu_percent(interval=seconds)
+    except Exception:  # noqa: BLE001 — not installed or not readable
+        return None
+
+
 def gpu_now() -> dict | None:
     """The largest NVIDIA card right now: {"util": percent, "free_mb": n}. None where nvidia-smi cannot say."""
     if not shutil.which("nvidia-smi"):
