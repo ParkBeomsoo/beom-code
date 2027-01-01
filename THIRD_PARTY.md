@@ -12,7 +12,7 @@
 
 | 구성 요소 | 라이선스 | 용도 |
 |---|---|---|
-| Pretendard Variable (orioncactus/pretendard 1.3.9) | SIL Open Font License 1.1 — `src/beom_workbench/app/web/fonts/OFL.txt` | 데스크톱 앱 글꼴 (수정 없이 그대로) |
+| Pretendard Variable (orioncactus/pretendard 1.3.9) | SIL Open Font License 1.1 — `src/beom_code/app/web/fonts/OFL.txt` | 데스크톱 앱 글꼴 (수정 없이 그대로) |
 
 ## 외부 엔진 (사용자가 별도 설치, 서브프로세스로만 호출, 재배포하지 않음)
 

@@ -1,17 +1,17 @@
 {
-  "name": "beom-workbench",
+  "name": "beom-code",
   "version": "0.3.1",
-  "description": "Workbench for coding agents: plan a feature, build it from a request or a reference repository, and verify it against approved acceptance criteria; repository analysis with file:line evidence (skill + MCP)",
+  "description": "Beom Code for coding agents: plan a feature, build it from a request or a reference repository, and verify it against approved acceptance criteria; repository analysis with file:line evidence (skill + MCP)",
   "author": {
     "name": "ParkBeomsoo",
     "url": "https://github.com/ParkBeomsoo"
   },
-  "repository": "https://github.com/ParkBeomsoo/beom-workbench",
-  "license": "LicenseRef-beom-workbench-use-only",
+  "repository": "https://github.com/ParkBeomsoo/beom-code",
+  "license": "LicenseRef-beom-code-use-only",
   "keywords": ["coding-agent", "acceptance-testing", "source-analysis", "porting", "mcp-server"],
-  "skills": "./src/beom_workbench/skills",
+  "skills": "./src/beom_code/skills",
   "mcpServers": {
-    "beom-workbench": {
+    "beom-code": {
       "command": "python",
       "args": ["${CLAUDE_PLUGIN_ROOT}/plugin/launch_mcp.py", "0.3.1"]
     }

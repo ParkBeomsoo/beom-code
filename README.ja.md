@@ -1,4 +1,4 @@
-# beom-workbench
+# Beom Code
 
 [English](README.md) | [한국어](README.ko.md) | **日本語** | [简体中文](README.zh-CN.md)
 
@@ -9,7 +9,7 @@
 
 > アプリの画面は韓国語・英語・日本語・中国語 (簡体字) に対応しています。初回はシステムの言語に合わせ (それ以外の言語なら韓国語)、サイドバーの言語ボタンで変更できます。エージェントが使う言語はエージェント自身のルールに従います — 依頼の言語が明確ならその言語を使うよう伝え、分からない場合 (添付・リンクのみ) やエージェントの設定で応答言語を決めている場合 (Claude Code `language`) はその設定に従います。コマンドラインのヘルプ (`--help`) とインストーラーの案内も同じ言語に従います。
 
-![version](https://img.shields.io/badge/version-0.3.1-blue) [![smoke](https://github.com/ParkBeomsoo/beom-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/ParkBeomsoo/beom-workbench/actions/workflows/ci.yml) ![python](https://img.shields.io/badge/python-3.11%2B-blue) ![license](https://img.shields.io/badge/license-use%20only%2C%20no%20modification-lightgrey)
+![version](https://img.shields.io/badge/version-0.3.1-blue) [![smoke](https://github.com/ParkBeomsoo/beom-code/actions/workflows/ci.yml/badge.svg)](https://github.com/ParkBeomsoo/beom-code/actions/workflows/ci.yml) ![python](https://img.shields.io/badge/python-3.11%2B-blue) ![license](https://img.shields.io/badge/license-use%20only%2C%20no%20modification-lightgrey)
 
 他人が作った機能を「ざっと読んで真似して作る」のではなく、コード全体を根拠(ファイル:行)付きで分析し、
 移植した結果がオリジナルと同じ動作をするかをプログラムで確認します。Claude Code のような AI エージェントが手順どおりに使えるよう
@@ -58,7 +58,7 @@
 | L2 | 値がどこからどこへ流れるかを確認 | `dataflow` |
 | L3 | 実際に実行されることを確認 | カバレッジレポート、差分検証 |
 
-**台帳** — 分析・移植の状態は、プロジェクトごとの SQLite 台帳(`~/.beom-workbench/projects/<id>/ledger.db`)に蓄積されます。
+**台帳** — 分析・移植の状態は、プロジェクトごとの SQLite 台帳(`~/.beom-code/projects/<id>/ledger.db`)に蓄積されます。
 セッションが変わっても、複数のエージェントが同時に作業しても、同じ記録を引き継いで書き込みます。
 
 **移植完了の条件 (ゲート 7 つ)** — すべてを満たしたときにのみ、`port-finish` が完了判定を出します。
@@ -88,16 +88,16 @@
 ## インストール
 
 ```bash
-# 1. ツールキットのインストール — どのフォルダからでも beom-workbench コマンドで使えるように
-pipx install git+https://github.com/ParkBeomsoo/beom-workbench.git
-# (または) uv tool install git+https://github.com/ParkBeomsoo/beom-workbench.git
+# 1. ツールキットのインストール — どのフォルダからでも beom-code コマンドで使えるように
+pipx install git+https://github.com/ParkBeomsoo/beom-code.git
+# (または) uv tool install git+https://github.com/ParkBeomsoo/beom-code.git
 
 # 2. 状態チェック — エンジン・言語サーバー・スキル・MCP 登録
-beom-workbench doctor
+beom-code doctor
 
 # 3. エンジンのインストール — まず計画だけを確認し、選んだものだけをインストール
-beom-workbench setup --languages python typescript
-beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector design-skills lsp:python lsp:typescript coverage
+beom-code setup --languages python typescript
+beom-code setup --apply codebase-memory-mcp ast-grep joern design-detector design-skills lsp:python lsp:typescript coverage
 ```
 
 - `setup` はオプションなしで実行すると **計画だけ** を表示し、何も変更しません。`--apply` に指定したものだけをインストールします。
@@ -111,12 +111,12 @@ beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector 
 
 ```bash
 # A. setup でスキル + MCP を登録
-beom-workbench setup --apply skill mcp-register
-beom-workbench setup --apply skill mcp-register --scope project --project-dir <プロジェクト>   # 1 つのプロジェクトでのみ
+beom-code setup --apply skill mcp-register
+beom-code setup --apply skill mcp-register --scope project --project-dir <プロジェクト>   # 1 つのプロジェクトでのみ
 
 # B. Claude Code プラグイン (ツールキットは先に上記の 1 でインストール)
-claude plugin marketplace add ParkBeomsoo/beom-workbench
-claude plugin install beom-workbench@beom-workbench
+claude plugin marketplace add ParkBeomsoo/beom-code
+claude plugin install beom-code@beom-code
 ```
 
 - スキルはインストールしたコピーにバージョンを記録するため、ツールキットが更新されると `doctor` が `outdated` として知らせます。
@@ -125,11 +125,13 @@ claude plugin install beom-workbench@beom-workbench
 
 ### アップデートとアンインストール
 
+[Upgrading from beom-workbench](README.md#upgrading-from-beom-workbench)
+
 ```bash
-pipx upgrade beom-workbench
-beom-workbench setup --update                      # インストール済みのスキルだけを新しいバージョンに (新規インストールはしない)
-beom-workbench setup --remove skill mcp-register   # このツールキットがインストール・登録したものだけを元に戻す
-pipx uninstall beom-workbench
+pipx upgrade beom-code
+beom-code setup --update                      # インストール済みのスキルだけを新しいバージョンに (新規インストールはしない)
+beom-code setup --remove skill mcp-register   # このツールキットがインストール・登録したものだけを元に戻す
+pipx uninstall beom-code
 ```
 
 ## デスクトップアプリと自動実行
@@ -137,21 +139,21 @@ pipx uninstall beom-workbench
 **Windows** (PowerShell) — アプリまでインストールし、スタートメニュー・デスクトップのショートカットを作るか尋ねます:
 
 ```powershell
-irm https://raw.githubusercontent.com/ParkBeomsoo/beom-workbench/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/ParkBeomsoo/beom-code/main/install.ps1 | iex
 ```
 
-**macOS · Linux**: `curl -fsSL https://raw.githubusercontent.com/ParkBeomsoo/beom-workbench/main/install.sh | sh`
+**macOS · Linux**: `curl -fsSL https://raw.githubusercontent.com/ParkBeomsoo/beom-code/main/install.sh | sh`
 
 手動でインストール:
 
 ```bash
-pipx install "beom-workbench[app] @ git+https://github.com/ParkBeomsoo/beom-workbench.git"
-beom-workbench                    # アプリを開く
-beom-workbench app --shortcut          # スタートメニュー(検索) + デスクトップのショートカット作成、--remove-shortcut で削除
+pipx install "beom-code[app] @ git+https://github.com/ParkBeomsoo/beom-code.git"
+beom-code                    # アプリを開く
+beom-code app --shortcut          # スタートメニュー(検索) + デスクトップのショートカット作成、--remove-shortcut で削除
 ```
 
 初めてアプリを開いたときにもショートカットを作るか尋ねます。Linux では `.desktop` エントリを作り、macOS ではインストールスクリプトが
-`~/Applications/beom-workbench.app` を作ります (Finder・Launchpad・Spotlight から開ける。`BEOM_SHORTCUT=none` で作らない)。
+`~/Applications/Beom Code.app` を作ります (Finder・Launchpad・Spotlight から開ける。`BEOM_SHORTCUT=none` で作らない)。
 どの入力欄でも Enter で送信 (開始)、Shift+Enter で改行します。ショートカットキーは macOS では ⌘ (⌘N 新しいタスク、⌘Enter 開始前の確認を承認)、それ以外では Ctrl です。
 
 **ホームでモードを選ぶ**
@@ -241,10 +243,10 @@ push・公開・フォルダ外の削除・システム変更は常に拒否し�
 
 **データの保存場所** — すべて手元のコンピュータに残ります。[データと保存場所](#データと保存場所)を参照してください。
 
-アプリなし: `beom-workbench run --mode request --target-root <フォルダ> --request "<要望>"` (`--agent codex`、`--resume <実行>`)。ターミナルから実行すると進捗を表示し、権限・質問・開始前の確認・引き継ぎをその場で尋ねます (アプリからでも答えられます)。`--answer app` ならすべてアプリで答えます。ターミナルでの承認は実際のターミナルでのみ可能なので、エージェントがパイプで CLI を呼んで代わりに答えることはできません。
+アプリなし: `beom-code run --mode request --target-root <フォルダ> --request "<要望>"` (`--agent codex`、`--resume <実行>`)。ターミナルから実行すると進捗を表示し、権限・質問・開始前の確認・引き継ぎをその場で尋ねます (アプリからでも答えられます)。`--answer app` ならすべてアプリで答えます。ターミナルでの承認は実際のターミナルでのみ可能なので、エージェントがパイプで CLI を呼んで代わりに答えることはできません。
 
 Claude Code は[公式ガイド](https://code.claude.com/docs)どおりにインストールして `claude auth login`、Codex は `npm i -g @openai/codex` の後 `codex login`
-(確認: `beom-workbench agent-status`)。自分のコンピュータで本人が使うならサブスクリプションのログイン、他の人にサービスするなら API キーを使います
+(確認: `beom-code agent-status`)。自分のコンピュータで本人が使うならサブスクリプションのログイン、他の人にサービスするなら API キーを使います
 ([Anthropic 規約](https://code.claude.com/docs/en/legal-and-compliance))。
 
 ## クイックスタート 1: リポジトリの全件分析
@@ -258,20 +260,20 @@ Claude Code は[公式ガイド](https://code.claude.com/docs)どおりにイン
 **CLI で直接行う場合**
 
 ```bash
-beom-workbench open https://github.com/<組織>/<リポジトリ> --ref v1.2.0   # 分析専用 clone、コミット固定 → project_id
-beom-workbench inventory <pid>                    # ファイル分類・シンボル・構造マップ・エントリポイント・分析単位
-beom-workbench features <pid>                     # 実際の URL・CLI エントリポイント一覧
+beom-code open https://github.com/<組織>/<リポジトリ> --ref v1.2.0   # 分析専用 clone、コミット固定 → project_id
+beom-code inventory <pid>                    # ファイル分類・シンボル・構造マップ・エントリポイント・分析単位
+beom-code features <pid>                     # 実際の URL・CLI エントリポイント一覧
 
 # 分析ループ (単位がなくなるまで繰り返す)
-beom-workbench next <pid> --agent a1              # 次の単位を受け取る
-beom-workbench context <pid> <unit_id> --agent a1 --raw
-beom-workbench finding <pid> <unit_id> --agent a1 --json finding.json   # 結論 + 根拠
-beom-workbench unknown-add <pid> --agent a1 --json unknown.json        # 確定できなかったもの
-beom-workbench complete <pid> <unit_id> --agent a1 --summary "この単位が行うこと"
+beom-code next <pid> --agent a1              # 次の単位を受け取る
+beom-code context <pid> <unit_id> --agent a1 --raw
+beom-code finding <pid> <unit_id> --agent a1 --json finding.json   # 結論 + 根拠
+beom-code unknown-add <pid> --agent a1 --json unknown.json        # 確定できなかったもの
+beom-code complete <pid> <unit_id> --agent a1 --summary "この単位が行うこと"
 
-beom-workbench coverage <pid>                     # ファイル・シンボルの 2 軸の完了率と失敗項目
-beom-workbench unknowns <pid>                     # 残っている未確認
-beom-workbench export <pid>                       # Markdown + JSON レポート
+beom-code coverage <pid>                     # ファイル・シンボルの 2 軸の完了率と失敗項目
+beom-code unknowns <pid>                     # 残っている未確認
+beom-code export <pid>                       # Markdown + JSON レポート
 ```
 
 `finding.json` の例:
@@ -288,28 +290,28 @@ beom-workbench export <pid>                       # Markdown + JSON レポート
 
 ```bash
 # 1. 移植範囲を確認 → 移植台帳を作成
-beom-workbench slice <pid> "POST /api/v1/orders"
-beom-workbench port-create <pid> --name 注文 --targets "POST /api/v1/orders" --language javascript --target-root <自分のリポジトリ>
+beom-code slice <pid> "POST /api/v1/orders"
+beom-code port-create <pid> --name 注文 --targets "POST /api/v1/orders" --language javascript --target-root <自分のリポジトリ>
 
 # 2. オリジナルの応答を保存 (ゴールデン) — オリジナルはコンテナで隔離実行
-beom-workbench port-capture <pid> <port_id> --cases cases.json \
+beom-code port-capture <pid> <port_id> --cases cases.json \
     --source-image <オリジナルの実行イメージ> --source-url http://127.0.0.1:18001 --source-cmd "<オリジナルのサーバー起動コマンド>" \
     --coverage-cmd "<カバレッジレポート生成コマンド>" --coverage-report cov.json --explore 40
 
 # 3. 自分のコードを書く → 項目ごとにどこへ移植したかを記録
-beom-workbench port-map <pid> <port_id> --json map.json
+beom-code port-map <pid> <port_id> --json map.json
 
 # 4. 比較検証 (同時リクエストまで)
-beom-workbench port-verify <pid> <port_id> --target-url http://127.0.0.1:18002 --target-cmd "node server.js" --concurrency 8
+beom-code port-verify <pid> <port_id> --target-url http://127.0.0.1:18002 --target-cmd "node server.js" --concurrency 8
 
 # 5. 進捗状況と次にやること
-beom-workbench port-status <pid> <port_id>
+beom-code port-status <pid> <port_id>
 
 # 6. 人による承認 — ユーザーがターミナルで直接実行 (エージェントが代わりに実行すると拒否される)
-beom-workbench port-approve <pid> <port_id>
+beom-code port-approve <pid> <port_id>
 
 # 7. 完了判定 — ゲート 7 つがすべて満たされたときにのみ発行
-beom-workbench port-finish <pid> <port_id>
+beom-code port-finish <pid> <port_id>
 ```
 
 `map.json` の例 — 移植(`ported`)は自分のコードの `パス:行`、代替・省略には理由が必要です。
@@ -339,13 +341,13 @@ beom-workbench port-finish <pid> <port_id>
 アプリで **要望ベース** を選ぶか、CLI で:
 
 ```bash
-beom-workbench make-create --name 注文合計 --request "数量を受け取って合計を計算。1 個 2000 ウォン、10 個以上で 10% 割引、0 以下なら 400" --target-root <フォルダ>
-beom-workbench make-req <pid> <port_id> --json reqs.json          # [{"text": "合計 = 数量 x 2000 ウォン"}, …] → R1, R2 …
-beom-workbench port-capture <pid> <port_id> --cases cases.json --explore 20   # 要件ごとに expect + req
-beom-workbench port-approve <pid> <port_id>                       # 実装前に要件・合格基準を承認
-beom-workbench port-map <pid> <port_id> --json map.json           # 要件 → 実装位置 "パス:行"
-beom-workbench port-verify <pid> <port_id> --target-url http://127.0.0.1:8080 --target-cmd "<サーバー起動コマンド>"
-beom-workbench port-finish <pid> <port_id>
+beom-code make-create --name 注文合計 --request "数量を受け取って合計を計算。1 個 2000 ウォン、10 個以上で 10% 割引、0 以下なら 400" --target-root <フォルダ>
+beom-code make-req <pid> <port_id> --json reqs.json          # [{"text": "合計 = 数量 x 2000 ウォン"}, …] → R1, R2 …
+beom-code port-capture <pid> <port_id> --cases cases.json --explore 20   # 要件ごとに expect + req
+beom-code port-approve <pid> <port_id>                       # 実装前に要件・合格基準を承認
+beom-code port-map <pid> <port_id> --json map.json           # 要件 → 実装位置 "パス:行"
+beom-code port-verify <pid> <port_id> --target-url http://127.0.0.1:8080 --target-cmd "<サーバー起動コマンド>"
+beom-code port-finish <pid> <port_id>
 ```
 
 - ケースごとに `req`(確認する要件)と `expect`(期待値)が必要で、要件ごとに少なくとも 1 つのケースが必要です。
@@ -369,13 +371,13 @@ beom-workbench port-finish <pid> <port_id>
 ## オリジナルを改修して使う場合 (カスタム)
 
 ```bash
-beom-workbench extpoints <pid>                                  # まず、コアに手を入れずに差し込める箇所を確認
-beom-workbench impact <pid> pricing.calc_total --verify         # 変更すると影響を受けるエントリポイント・テスト・結論
-beom-workbench custom-add <pid> --description "割引計算の変更" --kind modify --targets pricing.calc_total
+beom-code extpoints <pid>                                  # まず、コアに手を入れずに差し込める箇所を確認
+beom-code impact <pid> pricing.calc_total --verify         # 変更すると影響を受けるエントリポイント・テスト・結論
+beom-code custom-add <pid> --description "割引計算の変更" --kind modify --targets pricing.calc_total
 
 # オリジナルの新しいバージョンが出たら
-beom-workbench open <リポジトリ> --ref v1.3.0 && beom-workbench inventory <新しい pid>
-beom-workbench compare <基準 pid> <新しい pid> --save                # 変更箇所 + 自分たちの改修と衝突する箇所
+beom-code open <リポジトリ> --ref v1.3.0 && beom-code inventory <新しい pid>
+beom-code compare <基準 pid> <新しい pid> --save                # 変更箇所 + 自分たちの改修と衝突する箇所
 ```
 
 改修したオリジナルを元のオリジナルと比較検証するには、改修したリポジトリを `--target-root` に指定し、[クイックスタート 2](#クイックスタート-2-機能の移植と検証) と同じ方法で検証します。
@@ -429,12 +431,12 @@ beom-workbench compare <基準 pid> <新しい pid> --save                # 変�
 | 要望から作る | `make-create` `make-req` (以降は port-* コマンドと共通) |
 | 移植 | `slice` `port-create` `port-map` `port-capture` `port-verify` `port-accept` `port-status` `port-approve` `port-finish` |
 
-各コマンドのオプションは `beom-workbench <コマンド> --help` で確認できます。すべてのコマンドは `{ok, data, warnings, errors}` 形式の JSON を出力し、
-失敗すると `errors[0].recovery` に解決方法が示されます。エージェント向けの詳細な手順は、スキルのドキュメント(`beom-workbench` スキルの SKILL.md・CLI.md)にあります。
+各コマンドのオプションは `beom-code <コマンド> --help` で確認できます。すべてのコマンドは `{ok, data, warnings, errors}` 形式の JSON を出力し、
+失敗すると `errors[0].recovery` に解決方法が示されます。エージェント向けの詳細な手順は、スキルのドキュメント(`beom-code` スキルの SKILL.md・CLI.md)にあります。
 
 ## データと保存場所
 
-Claude Code (`~/.claude`)・Codex (`~/.codex`) と同様に、ホーム下の一つのフォルダ (`~/.beom-workbench`、`BEOM_WORKBENCH_HOME` で変更) にまとめ、
+Claude Code (`~/.claude`)・Codex (`~/.codex`) と同様に、ホーム下の一つのフォルダ (`~/.beom-code`、`BEOM_CODE_HOME` で変更) にまとめ、
 中は性質ごとに分けます。どこにも送信せず、秘密情報は保存しません — キー・トークンは環境変数からのみ読み、出力ではマスクします。
 
 | フォルダ | 内容 | 削除してよいか |
@@ -464,10 +466,10 @@ Claude Code (`~/.claude`)・Codex (`~/.codex`) と同様に、ホーム下の一
 実行を削除しても承認・検証の結果は消えません — プロジェクトの元帳に残ります。
 
 ```bash
-beom-workbench data                        # どこに何がどれだけ
-beom-workbench data --trash <実行>          # 実行をごみ箱へ (--restore <名前>、--empty-trash)
-beom-workbench data --prune 30 --dry-run   # 30 日間そのままの完了・非表示の実行
-beom-workbench data --set-cleanup 30       # 起動時に自動整理 (0 = オフ)
+beom-code data                        # どこに何がどれだけ
+beom-code data --trash <実行>          # 実行をごみ箱へ (--restore <名前>、--empty-trash)
+beom-code data --prune 30 --dry-run   # 30 日間そのままの完了・非表示の実行
+beom-code data --set-cleanup 30       # 起動時に自動整理 (0 = オフ)
 ```
 
 アプリではサイドバー下の **保存領域**、実行の ⋯ メニューの **ごみ箱へ**。
@@ -476,17 +478,17 @@ beom-workbench data --set-cleanup 30       # 起動時に自動整理 (0 = オ�
 
 | 環境変数 | デフォルト値 | 説明 |
 |---|---|---|
-| `BEOM_WORKBENCH_HOME` | `~/.beom-workbench` | 台帳・clone・エンジン・バックアップの場所 |
-| `BEOM_WORKBENCH_CONTAINER` | `auto` | 隔離実行エンジン `auto`・`docker`・`wsl`・`none` |
-| `BEOM_WORKBENCH_WSL_DISTRO` | `beom-sandbox` | Windows で使用する WSL ディストリビューション |
-| `BEOM_WORKBENCH_SANDBOX_DIR` | `%LOCALAPPDATA%\beom-workbench-sandbox` | Windows: 内蔵の隔離実行が権限を与えたフォルダの記録場所 |
-| `BEOM_WORKBENCH_NO_UPDATE_CHECK` | — | `1` にするとアプリは新しいバージョン (公開リリース一覧) を確認しない |
-| `BEOM_WORKBENCH_LEASE_SECONDS` | `3600` | 分析単位のリース時間 |
-| `BEOM_WORKBENCH_UNIT_MAX_LINES` / `_UNIT_MAX_CHARS` | `1500` / `45000` | 分析単位のサイズ上限 |
-| `BEOM_WORKBENCH_CONTEXT_MAX_CHARS` | `24000` | `context` の 1 ページあたりのサイズ |
-| `BEOM_WORKBENCH_LSP_TIMEOUT_SECONDS` / `_LSP_IDLE_SECONDS` | `900` / `600` | 言語サーバーの応答待ち時間・アイドル時の終了時間 |
-| `BEOM_WORKBENCH_RULEPACKS` | — | 追加のエントリポイントルールフォルダ |
-| `BEOM_WORKBENCH_CBM` · `_ASTGREP` · `_JOERN` · `_JAVA_HOME` | 自動検出 | エンジン実行ファイルの直接指定 |
+| `BEOM_CODE_HOME` | `~/.beom-code` | 台帳・clone・エンジン・バックアップの場所 |
+| `BEOM_CODE_CONTAINER` | `auto` | 隔離実行エンジン `auto`・`docker`・`wsl`・`none` |
+| `BEOM_CODE_WSL_DISTRO` | `beom-sandbox` | Windows で使用する WSL ディストリビューション |
+| `BEOM_CODE_SANDBOX_DIR` | `%LOCALAPPDATA%\beom-code-sandbox` | Windows: 内蔵の隔離実行が権限を与えたフォルダの記録場所 |
+| `BEOM_CODE_NO_UPDATE_CHECK` | — | `1` にするとアプリは新しいバージョン (公開リリース一覧) を確認しない |
+| `BEOM_CODE_LEASE_SECONDS` | `3600` | 分析単位のリース時間 |
+| `BEOM_CODE_UNIT_MAX_LINES` / `_UNIT_MAX_CHARS` | `1500` / `45000` | 分析単位のサイズ上限 |
+| `BEOM_CODE_CONTEXT_MAX_CHARS` | `24000` | `context` の 1 ページあたりのサイズ |
+| `BEOM_CODE_LSP_TIMEOUT_SECONDS` / `_LSP_IDLE_SECONDS` | `900` / `600` | 言語サーバーの応答待ち時間・アイドル時の終了時間 |
+| `BEOM_CODE_RULEPACKS` | — | 追加のエントリポイントルールフォルダ |
+| `BEOM_CODE_CBM` · `_ASTGREP` · `_JOERN` · `_JAVA_HOME` | 自動検出 | エンジン実行ファイルの直接指定 |
 | `CLAUDE_CONFIG_DIR` | `~/.claude` | スキルをインストールする Claude Code の設定フォルダ |
 
 ## 安全方針
