@@ -1,4 +1,4 @@
-# beom-workbench
+# Beom Code
 
 [English](README.md) | **한국어** | [日本語](README.ja.md) | [简体中文](README.zh-CN.md)
 
@@ -7,7 +7,7 @@
 
 > 앱 화면은 한국어·영어·일본어·중국어(간체)를 지원합니다. 처음에는 시스템 언어를 따르고(그 밖의 언어면 한국어), 사이드바의 언어 단추로 바꿀 수 있습니다. 에이전트가 쓰는 언어는 에이전트 자체 규칙을 따릅니다 — 요청 언어가 분명하면 그 언어로 쓰라고 알려 주고, 알 수 없거나(첨부·링크뿐) 에이전트 설정에 응답 언어를 정해 두었으면(Claude Code `language`) 그 설정을 따릅니다. 명령줄 도움말(`--help`)과 설치 스크립트 안내도 같은 언어를 따릅니다.
 
-![version](https://img.shields.io/badge/version-0.3.1-blue) [![smoke](https://github.com/ParkBeomsoo/beom-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/ParkBeomsoo/beom-workbench/actions/workflows/ci.yml) ![python](https://img.shields.io/badge/python-3.11%2B-blue) ![license](https://img.shields.io/badge/license-use%20only%2C%20no%20modification-lightgrey)
+![version](https://img.shields.io/badge/version-0.3.1-blue) [![smoke](https://github.com/ParkBeomsoo/beom-code/actions/workflows/ci.yml/badge.svg)](https://github.com/ParkBeomsoo/beom-code/actions/workflows/ci.yml) ![python](https://img.shields.io/badge/python-3.11%2B-blue) ![license](https://img.shields.io/badge/license-use%20only%2C%20no%20modification-lightgrey)
 
 에이전트가 "다 됐다"고 할 때까지 맡기는 대신, 요구사항과 합격 케이스를 먼저 정하고, 에이전트는 자기 브랜치에서만 일하게 하고,
 결과가 그 기준을 채우는지(옮겨 오는 경우 원본과 같은 동작인지) 프로그램으로 확인합니다. 분석 결론에는 모두 근거(파일:줄)가 붙습니다. Claude Code 같은 AI 에이전트가 절차를 따라 쓰도록
@@ -78,7 +78,7 @@ Windows 10/11 이 주 플랫폼입니다(매일 사용). macOS·Linux 도 같은
 | L2 | 값이 어디서 어디로 흐르는지 확인 | `dataflow` |
 | L3 | 실제로 실행되는 것을 확인 | 커버리지 리포트, 차등 검증 |
 
-**원장** — 분석·포팅 상태는 프로젝트별 SQLite 원장(`~/.beom-workbench/projects/<id>/ledger.db`)에 쌓입니다.
+**원장** — 분석·포팅 상태는 프로젝트별 SQLite 원장(`~/.beom-code/projects/<id>/ledger.db`)에 쌓입니다.
 세션이 바뀌어도, 여러 에이전트가 동시에 일해도 같은 기록을 이어 씁니다.
 
 **포팅 완료 조건 (게이트 7개)** — 전부 충족해야 `port-finish` 가 완료 판정을 냅니다.
@@ -109,16 +109,16 @@ Windows 10/11 이 주 플랫폼입니다(매일 사용). macOS·Linux 도 같은
 ## 설치
 
 ```bash
-# 1. 툴킷 설치 — 어느 폴더에서나 beom-workbench 명령으로 쓸 수 있게
-pipx install git+https://github.com/ParkBeomsoo/beom-workbench.git
-# (또는) uv tool install git+https://github.com/ParkBeomsoo/beom-workbench.git
+# 1. 툴킷 설치 — 어느 폴더에서나 beom-code 명령으로 쓸 수 있게
+pipx install git+https://github.com/ParkBeomsoo/beom-code.git
+# (또는) uv tool install git+https://github.com/ParkBeomsoo/beom-code.git
 
 # 2. 상태 점검 — 엔진·언어 서버·스킬·MCP 등록
-beom-workbench doctor
+beom-code doctor
 
 # 3. 엔진 설치 — 먼저 계획만 보고, 고른 것만 설치
-beom-workbench setup --languages python typescript
-beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector design-skills lsp:python lsp:typescript coverage
+beom-code setup --languages python typescript
+beom-code setup --apply codebase-memory-mcp ast-grep joern design-detector design-skills lsp:python lsp:typescript coverage
 ```
 
 - `setup` 은 아무 옵션 없이 실행하면 **계획만** 보여 주고 아무것도 바꾸지 않습니다. `--apply` 에 적은 것만 설치합니다.
@@ -133,12 +133,12 @@ beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector 
 
 ```bash
 # A. setup 으로 스킬 + MCP 등록
-beom-workbench setup --apply skill mcp-register
-beom-workbench setup --apply skill mcp-register --scope project --project-dir <프로젝트>   # 한 프로젝트에서만
+beom-code setup --apply skill mcp-register
+beom-code setup --apply skill mcp-register --scope project --project-dir <프로젝트>   # 한 프로젝트에서만
 
 # B. Claude Code 플러그인 (툴킷은 위 1번으로 먼저 설치)
-claude plugin marketplace add ParkBeomsoo/beom-workbench
-claude plugin install beom-workbench@beom-workbench
+claude plugin marketplace add ParkBeomsoo/beom-code
+claude plugin install beom-code@beom-code
 ```
 
 - 스킬은 설치한 사본에 버전을 남겨, 툴킷이 업데이트되면 `doctor` 가 `outdated` 로 알려 줍니다.
@@ -147,11 +147,13 @@ claude plugin install beom-workbench@beom-workbench
 
 ### 업데이트와 제거
 
+[Upgrading from beom-workbench](README.md#upgrading-from-beom-workbench)
+
 ```bash
-pipx upgrade beom-workbench
-beom-workbench setup --update                      # 이미 설치한 스킬만 새 버전으로 (새로 설치하지 않음)
-beom-workbench setup --remove skill mcp-register   # 이 툴킷이 설치·등록한 것만 되돌림
-pipx uninstall beom-workbench
+pipx upgrade beom-code
+beom-code setup --update                      # 이미 설치한 스킬만 새 버전으로 (새로 설치하지 않음)
+beom-code setup --remove skill mcp-register   # 이 툴킷이 설치·등록한 것만 되돌림
+pipx uninstall beom-code
 ```
 
 ## 데스크톱 앱과 자동 실행
@@ -159,20 +161,20 @@ pipx uninstall beom-workbench
 **Windows** (PowerShell) — pipx 가 없으면 설치하고, 앱과 필수 엔진까지 설치한 뒤 시작 메뉴·바탕화면 바로가기를 만들지 묻습니다:
 
 ```powershell
-irm https://raw.githubusercontent.com/ParkBeomsoo/beom-workbench/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/ParkBeomsoo/beom-code/main/install.ps1 | iex
 ```
 
-**macOS · Linux**: `curl -fsSL https://raw.githubusercontent.com/ParkBeomsoo/beom-workbench/main/install.sh | sh`
+**macOS · Linux**: `curl -fsSL https://raw.githubusercontent.com/ParkBeomsoo/beom-code/main/install.sh | sh`
 
-다른 브랜치나 내려받은 폴더에서 설치하려면 먼저 `$env:BEOM_SOURCE = "git+https://github.com/ParkBeomsoo/beom-workbench.git@<브랜치>"`
+다른 브랜치나 내려받은 폴더에서 설치하려면 먼저 `$env:BEOM_SOURCE = "git+https://github.com/ParkBeomsoo/beom-code.git@<브랜치>"`
 (또는 폴더 경로)를 두고 같은 스크립트를 실행합니다. macOS·Linux 는 `BEOM_SOURCE=… sh install.sh`.
 
 직접 설치:
 
 ```bash
-pipx install "beom-workbench[app] @ git+https://github.com/ParkBeomsoo/beom-workbench.git"
-beom-workbench                    # 앱 열기
-beom-workbench app --shortcut          # 시작 메뉴(검색) + 바탕화면 바로가기 만들기, --remove-shortcut 으로 지움
+pipx install "beom-code[app] @ git+https://github.com/ParkBeomsoo/beom-code.git"
+beom-code                    # 앱 열기
+beom-code app --shortcut          # 시작 메뉴(검색) + 바탕화면 바로가기 만들기, --remove-shortcut 으로 지움
 ```
 
 **도구** — 옆 막대 아래의 *도구* 줄에 툴킷이 쓰는 것이 모두 있습니다. 필수 도구(구조 지도·진입점 규칙·데이터 흐름(JDK 21 이 없으면 함께)·
@@ -180,7 +182,7 @@ beom-workbench app --shortcut          # 시작 메뉴(검색) + 바탕화면 �
 Go·.NET)·Claude Code 연동(MCP·스킬))는 항목마다 **받기** 로 받습니다. 받은 파일은 공개된 체크섬으로 확인하고 시스템이 아닌 툴킷 폴더에 둡니다.
 
 앱을 처음 열 때도 바로가기를 만들지 물어봅니다. Linux 는 `.desktop` 항목을 만들고, macOS 는 설치 스크립트가
-`~/Applications/beom-workbench.app` 을 만듭니다 (Finder·Launchpad·Spotlight 에서 열림, `BEOM_SHORTCUT=none` 이면 만들지 않음).
+`~/Applications/Beom Code.app` 을 만듭니다 (Finder·Launchpad·Spotlight 에서 열림, `BEOM_SHORTCUT=none` 이면 만들지 않음).
 모든 입력창에서 Enter 는 보내기(시작), Shift+Enter 는 줄바꿈입니다. 단축키는 macOS 에서 ⌘(⌘N 새 작업, ⌘Enter 시작 전 확인 승인),
 그 밖에서는 Ctrl 입니다.
 
@@ -274,7 +276,7 @@ Claude Code·Codex CLI 를 그 폴더에서 그대로 쓰는 것과 같습니다
 |---|---|
 | 모두 물어보기 | 수정·명령마다 확인 |
 | 편집 자동 허용 (기본) | 대상 폴더 안 수정, 빌드·테스트, 읽기만 하는 명령은 바로, 그 밖의 명령(자기 스크립트 실행·`python -c`·네트워크·폴더 밖 경로 등)과 웹은 확인 |
-| 자동 | 명령·웹 조사도 묻지 않고 진행, 폴더 밖 파일만 확인 — 믿을 수 있는 작업에만. CLI 는 `beom-workbench run --permission auto` |
+| 자동 | 명령·웹 조사도 묻지 않고 진행, 폴더 밖 파일만 확인 — 믿을 수 있는 작업에만. CLI 는 `beom-code run --permission auto` |
 
 에이전트 자신의 임시 폴더(`%TEMP%/claude`)는 대상 폴더처럼 다룹니다 — 메모·임시 스크립트마다 묻지 않게.
 
@@ -304,7 +306,7 @@ push·배포·폴더 밖 삭제·시스템 변경은 언제나 거절합니다. 
 '작업 전 변경'으로 따로 담습니다. 브랜치를 바꾸는 명령(switch·checkout <브랜치>·병합·pull·rebase·reset --hard·브랜치 삭제)은
 권한 규칙 *작업 브랜치 밖으로* 가 막고, 라운드 앞뒤로 브랜치를 확인해 벗어났으면 되돌립니다 (못 되돌리면 멈춤).
 지금 브랜치에서 바로 작업하려면 새 작업 화면의 *새 브랜치에서 작업* 을 끕니다. 저장소가 아닌 폴더(새로 만드는 프로젝트)는 그대로입니다.
-에이전트는 합칠 수 없습니다. 합치기는 사용자가 합니다 — 실행 머리글의 브랜치 이름을 누르거나 `beom-workbench merge <실행> develop|main`.
+에이전트는 합칠 수 없습니다. 합치기는 사용자가 합니다 — 실행 머리글의 브랜치 이름을 누르거나 `beom-code merge <실행> develop|main`.
 
 **브랜치 흐름** — feature 는 언제나 깨끗한 `main`(로컬에 없으면 `origin/main`)에서 만듭니다. `develop` 은 실험 공간입니다: feature 를
 `develop` 에 합쳐 시험하고, 적용은 그 *feature* 를 `main` 에 합칩니다. `develop` 자체는 `main` 이나 feature 에 합치지 않습니다. 지금 어디에
@@ -354,7 +356,7 @@ push·배포·폴더 밖 삭제·시스템 변경은 언제나 거절합니다. 
 기본은 횟수 제한이 없고, 세 라운드 연속 진전(원장·계획·대상 폴더 변화)이 없으면 스스로 멈춥니다. *옵션* 에서 제한을 두거나, 진행 방식을 *추천대로 진행* 으로
 만들고 검증까지 한 뒤에 확인할 수도 있습니다.
 
-**라운드 규칙** — 실행 옵션 아래(모든 작업에 적용, 도는 중에 바꿔도 다음 판단부터 반영)나 `beom-workbench rounds` 로 정합니다.
+**라운드 규칙** — 실행 옵션 아래(모든 작업에 적용, 도는 중에 바꿔도 다음 판단부터 반영)나 `beom-code rounds` 로 정합니다.
 
 | 규칙 | 기본 | 뜻 |
 |---|---|---|
@@ -368,9 +370,9 @@ push·배포·폴더 밖 삭제·시스템 변경은 언제나 거절합니다. 
 | `cost_budget_usd` 비용 상한 | 0 (없음) | 작업 하나가 이 금액(달러)을 쓰면 멈춤, 이어서 누르면 다시 셈. 비용을 알려 주는 Claude Code 만 — 구독은 API 환산 금액 (0~1000) |
 
 ```
-beom-workbench rounds                                   # 지금 값과 설명
-beom-workbench rounds --set stall_rounds=5
-beom-workbench rounds --reset                           # 모두 기본값으로
+beom-code rounds                                   # 지금 값과 설명
+beom-code rounds --set stall_rounds=5
+beom-code rounds --reset                           # 모두 기본값으로
 ```
 
 **라운드가 오류로 끝나면** — 진전 없음과 구분해서 처리하고, 오류로 끝난 라운드는 횟수에 넣지 않습니다.
@@ -396,12 +398,12 @@ beom-workbench rounds --reset                           # 모두 기본값으로
 
 **데이터 저장 위치** — 모두 내 컴퓨터에 남습니다. [데이터와 저장 위치](#데이터와-저장-위치)를 보세요.
 
-앱 없이: `beom-workbench run --mode request --target-root <폴더> --request "<요청>"` (`--agent codex`, `--resume <실행>`). 터미널에서 돌리면 진행 상황을 보여 주고 권한·질문·시작 전 확인·인수인계를 그 자리에서 묻습니다(앱에서 답해도 됩니다). `--answer app` 이면 모두 앱에서 답합니다. 터미널 승인은 실제 터미널에서만 되므로 에이전트가 파이프로 CLI 를 불러 대신 답할 수는 없습니다.
+앱 없이: `beom-code run --mode request --target-root <폴더> --request "<요청>"` (`--agent codex`, `--resume <실행>`). 터미널에서 돌리면 진행 상황을 보여 주고 권한·질문·시작 전 확인·인수인계를 그 자리에서 묻습니다(앱에서 답해도 됩니다). `--answer app` 이면 모두 앱에서 답합니다. 터미널 승인은 실제 터미널에서만 되므로 에이전트가 파이프로 CLI 를 불러 대신 답할 수는 없습니다.
 
 새 Codex 작업은 격리 실행이 기본으로 꺼져 있습니다. 앱의 **실행 옵션 → 격리 실행** 또는 CLI 의 `--sandbox`로 켜면 해당 작업에 Codex 의 파일·네트워크 격리가 적용됩니다.
 
 Claude Code 는 [공식 안내](https://code.claude.com/docs)대로 설치하고 `claude auth login`, Codex 는 `npm i -g @openai/codex` 후 `codex login`
-(확인: `beom-workbench agent-status`). 내 컴퓨터에서 본인이 쓰면 구독 로그인, 다른 사람에게 서비스하려면 API 키를 씁니다
+(확인: `beom-code agent-status`). 내 컴퓨터에서 본인이 쓰면 구독 로그인, 다른 사람에게 서비스하려면 API 키를 씁니다
 ([Anthropic 약관](https://code.claude.com/docs/en/legal-and-compliance)).
 
 ## 빠른 시작 1: 저장소 전수 분석
@@ -415,20 +417,20 @@ Claude Code 는 [공식 안내](https://code.claude.com/docs)대로 설치하고
 **CLI 로 직접 할 때**
 
 ```bash
-beom-workbench open https://github.com/<조직>/<저장소> --ref v1.2.0   # 분석 전용 clone, 커밋 고정 → project_id
-beom-workbench inventory <pid>                    # 파일 분류·심볼·구조 지도·진입점·분석 단위
-beom-workbench features <pid>                     # 실제 URL·CLI 진입점 목록
+beom-code open https://github.com/<조직>/<저장소> --ref v1.2.0   # 분석 전용 clone, 커밋 고정 → project_id
+beom-code inventory <pid>                    # 파일 분류·심볼·구조 지도·진입점·분석 단위
+beom-code features <pid>                     # 실제 URL·CLI 진입점 목록
 
 # 분석 루프 (단위가 없을 때까지 반복)
-beom-workbench next <pid> --agent a1              # 다음 단위 받기
-beom-workbench context <pid> <unit_id> --agent a1 --raw
-beom-workbench finding <pid> <unit_id> --agent a1 --json finding.json   # 결론 + 근거
-beom-workbench unknown-add <pid> --agent a1 --json unknown.json        # 확정 못 한 것
-beom-workbench complete <pid> <unit_id> --agent a1 --summary "이 단위가 하는 일"
+beom-code next <pid> --agent a1              # 다음 단위 받기
+beom-code context <pid> <unit_id> --agent a1 --raw
+beom-code finding <pid> <unit_id> --agent a1 --json finding.json   # 결론 + 근거
+beom-code unknown-add <pid> --agent a1 --json unknown.json        # 확정 못 한 것
+beom-code complete <pid> <unit_id> --agent a1 --summary "이 단위가 하는 일"
 
-beom-workbench coverage <pid>                     # 파일·심볼 2축 완료율과 실패 항목
-beom-workbench unknowns <pid>                     # 남은 미확인
-beom-workbench export <pid>                       # Markdown + JSON 리포트
+beom-code coverage <pid>                     # 파일·심볼 2축 완료율과 실패 항목
+beom-code unknowns <pid>                     # 남은 미확인
+beom-code export <pid>                       # Markdown + JSON 리포트
 ```
 
 `finding.json` 예:
@@ -445,28 +447,28 @@ beom-workbench export <pid>                       # Markdown + JSON 리포트
 
 ```bash
 # 1. 옮길 범위 보기 → 포팅 원장 만들기
-beom-workbench slice <pid> "POST /api/v1/orders"
-beom-workbench port-create <pid> --name 주문 --targets "POST /api/v1/orders" --language javascript --target-root <내 저장소>
+beom-code slice <pid> "POST /api/v1/orders"
+beom-code port-create <pid> --name 주문 --targets "POST /api/v1/orders" --language javascript --target-root <내 저장소>
 
 # 2. 원본 응답 저장 (골든) — 원본은 컨테이너에서 격리 실행
-beom-workbench port-capture <pid> <port_id> --cases cases.json \
+beom-code port-capture <pid> <port_id> --cases cases.json \
     --source-image <원본 실행 이미지> --source-url http://127.0.0.1:18001 --source-cmd "<원본 서버 실행 명령>" \
     --coverage-cmd "<커버리지 리포트 생성 명령>" --coverage-report cov.json --explore 40
 
 # 3. 내 코드 작성 → 항목마다 어디로 옮겼는지 기록
-beom-workbench port-map <pid> <port_id> --json map.json
+beom-code port-map <pid> <port_id> --json map.json
 
 # 4. 비교 검증 (동시 요청까지)
-beom-workbench port-verify <pid> <port_id> --target-url http://127.0.0.1:18002 --target-cmd "node server.js" --concurrency 8
+beom-code port-verify <pid> <port_id> --target-url http://127.0.0.1:18002 --target-cmd "node server.js" --concurrency 8
 
 # 5. 진행 상황과 다음 할 일
-beom-workbench port-status <pid> <port_id>
+beom-code port-status <pid> <port_id>
 
 # 6. 사람 승인 — 사용자가 터미널에서 직접 실행 (에이전트가 대신 실행하면 거부됨)
-beom-workbench port-approve <pid> <port_id>
+beom-code port-approve <pid> <port_id>
 
 # 7. 완료 판정 — 게이트 7개가 모두 충족될 때만 발급
-beom-workbench port-finish <pid> <port_id>
+beom-code port-finish <pid> <port_id>
 ```
 
 `map.json` 예 — 옮김(`ported`)은 내 코드의 `경로:줄`, 대체·생략은 사유가 필요합니다.
@@ -496,13 +498,13 @@ beom-workbench port-finish <pid> <port_id>
 앱에서 **요청사항 기반** 을 고르거나, CLI 로:
 
 ```bash
-beom-workbench make-create --name 주문총액 --request "수량을 받아 총액 계산. 개당 2000원, 10개 이상 10% 할인, 0 이하면 400" --target-root <폴더>
-beom-workbench make-req <pid> <port_id> --json reqs.json          # [{"text": "총액 = 수량 x 2000원"}, …] → R1, R2 …
-beom-workbench port-capture <pid> <port_id> --cases cases.json --explore 20   # 요구사항마다 expect + req
-beom-workbench port-approve <pid> <port_id>                       # 구현 전에 요구사항·합격 기준 승인
-beom-workbench port-map <pid> <port_id> --json map.json           # 요구사항 → 구현 위치 "경로:줄"
-beom-workbench port-verify <pid> <port_id> --target-url http://127.0.0.1:8080 --target-cmd "<서버 실행 명령>"
-beom-workbench port-finish <pid> <port_id>
+beom-code make-create --name 주문총액 --request "수량을 받아 총액 계산. 개당 2000원, 10개 이상 10% 할인, 0 이하면 400" --target-root <폴더>
+beom-code make-req <pid> <port_id> --json reqs.json          # [{"text": "총액 = 수량 x 2000원"}, …] → R1, R2 …
+beom-code port-capture <pid> <port_id> --cases cases.json --explore 20   # 요구사항마다 expect + req
+beom-code port-approve <pid> <port_id>                       # 구현 전에 요구사항·합격 기준 승인
+beom-code port-map <pid> <port_id> --json map.json           # 요구사항 → 구현 위치 "경로:줄"
+beom-code port-verify <pid> <port_id> --target-url http://127.0.0.1:8080 --target-cmd "<서버 실행 명령>"
+beom-code port-finish <pid> <port_id>
 ```
 
 - 케이스마다 `req`(확인하는 요구사항)와 `expect`(기대값)가 필요하고, 요구사항마다 케이스가 하나 이상 있어야 합니다.
@@ -543,13 +545,13 @@ beom-workbench port-finish <pid> <port_id>
 ## 원본을 고쳐 쓰는 경우 (커스텀)
 
 ```bash
-beom-workbench extpoints <pid>                                  # 코어를 안 건드리고 끼울 수 있는 곳 먼저
-beom-workbench impact <pid> pricing.calc_total --verify         # 바꾸면 영향받는 진입점·테스트·결론
-beom-workbench custom-add <pid> --description "할인 계산 변경" --kind modify --targets pricing.calc_total
+beom-code extpoints <pid>                                  # 코어를 안 건드리고 끼울 수 있는 곳 먼저
+beom-code impact <pid> pricing.calc_total --verify         # 바꾸면 영향받는 진입점·테스트·결론
+beom-code custom-add <pid> --description "할인 계산 변경" --kind modify --targets pricing.calc_total
 
 # 원본 새 버전이 나오면
-beom-workbench open <저장소> --ref v1.3.0 && beom-workbench inventory <새 pid>
-beom-workbench compare <기준 pid> <새 pid> --save                # 바뀐 곳 + 우리 수정과 부딪히는 곳
+beom-code open <저장소> --ref v1.3.0 && beom-code inventory <새 pid>
+beom-code compare <기준 pid> <새 pid> --save                # 바뀐 곳 + 우리 수정과 부딪히는 곳
 ```
 
 고친 원본을 원래 원본과 비교 검증하려면, 고친 저장소를 `--target-root` 로 두고 [빠른 시작 2](#빠른-시작-2-기능-옮기기와-검증) 와 같은 방법으로 검증합니다.
@@ -603,12 +605,12 @@ beom-workbench compare <기준 pid> <새 pid> --save                # 바뀐 곳
 | 요청사항 만들기 | `make-create` `make-req` (이후 port-* 명령 공통) |
 | 포팅 | `slice` `port-create` `port-map` `port-capture` `port-verify` `port-accept` `port-status` `port-approve` `port-finish` |
 
-각 명령의 옵션은 `beom-workbench <명령> --help`. 모든 명령은 `{ok, data, warnings, errors}` JSON 을 출력하고,
-실패하면 `errors[0].recovery` 에 해결 방법이 나옵니다. 에이전트용 상세 절차는 스킬 문서(`beom-workbench` 스킬의 SKILL.md·CLI.md)에 있습니다.
+각 명령의 옵션은 `beom-code <명령> --help`. 모든 명령은 `{ok, data, warnings, errors}` JSON 을 출력하고,
+실패하면 `errors[0].recovery` 에 해결 방법이 나옵니다. 에이전트용 상세 절차는 스킬 문서(`beom-code` 스킬의 SKILL.md·CLI.md)에 있습니다.
 
 ## 데이터와 저장 위치
 
-Claude Code(`~/.claude`)·Codex(`~/.codex`)처럼 홈 아래 폴더 하나(`~/.beom-workbench`, `BEOM_WORKBENCH_HOME` 으로 변경)에 모으고,
+Claude Code(`~/.claude`)·Codex(`~/.codex`)처럼 홈 아래 폴더 하나(`~/.beom-code`, `BEOM_CODE_HOME` 으로 변경)에 모으고,
 안은 성격별로 나눕니다. 어디로도 보내지 않고, 비밀은 저장하지 않습니다 — 키·토큰은 환경 변수로만 읽고 출력에서는 가립니다.
 
 | 폴더 | 내용 | 지워도 되나 |
@@ -641,13 +643,13 @@ git 저장소면 그 저장소의 로컬 제외 목록에 넣어 `git status` �
 때 14일 지난 링크 문서(실행을 시작할 때 대상 폴더로 복사됨)와 그 밖에 남은 임시 파일도 정리합니다.
 
 ```bash
-beom-workbench data                        # 어디에 무엇이 얼마나
-beom-workbench data --trash <실행>          # 실행을 휴지통으로 (--restore <이름>, --empty-trash)
-beom-workbench data --prune 30 --dry-run   # 30일 동안 그대로인 끝났거나 숨긴 실행
-beom-workbench data --set-cleanup 30       # 시작할 때 자동 정리 (0 = 끔)
-beom-workbench data --delete-project <id>  # 어느 실행도 쓰지 않는 원장 지우기
-beom-workbench data --clear-browser        # 문서 링크에 쓴 사이트 로그인 지우기
-beom-workbench data --revoke-sandbox       # Windows: 격리 실행에 준 폴더 권한 거두기
+beom-code data                        # 어디에 무엇이 얼마나
+beom-code data --trash <실행>          # 실행을 휴지통으로 (--restore <이름>, --empty-trash)
+beom-code data --prune 30 --dry-run   # 30일 동안 그대로인 끝났거나 숨긴 실행
+beom-code data --set-cleanup 30       # 시작할 때 자동 정리 (0 = 끔)
+beom-code data --delete-project <id>  # 어느 실행도 쓰지 않는 원장 지우기
+beom-code data --clear-browser        # 문서 링크에 쓴 사이트 로그인 지우기
+beom-code data --revoke-sandbox       # Windows: 격리 실행에 준 폴더 권한 거두기
 ```
 
 앱에서는 사이드바 아래 **저장 공간**, 실행의 ⋯ 메뉴 **휴지통으로**.
@@ -656,17 +658,17 @@ beom-workbench data --revoke-sandbox       # Windows: 격리 실행에 준 폴�
 
 | 환경 변수 | 기본값 | 설명 |
 |---|---|---|
-| `BEOM_WORKBENCH_HOME` | `~/.beom-workbench` | 원장·clone·엔진·백업 위치 |
-| `BEOM_WORKBENCH_CONTAINER` | `auto` | 격리 실행 엔진 `auto`·`docker`·`wsl`·`none` |
-| `BEOM_WORKBENCH_WSL_DISTRO` | `beom-sandbox` | Windows 에서 쓸 WSL 배포판 |
-| `BEOM_WORKBENCH_SANDBOX_DIR` | `%LOCALAPPDATA%\beom-workbench-sandbox` | Windows: 내장 격리 실행이 권한을 준 폴더 기록 위치 |
-| `BEOM_WORKBENCH_NO_UPDATE_CHECK` | — | `1` 이면 앱이 새 버전(공개 릴리스 목록)을 확인하지 않음 |
-| `BEOM_WORKBENCH_LEASE_SECONDS` | `3600` | 분석 단위 임대 시간 |
-| `BEOM_WORKBENCH_UNIT_MAX_LINES` / `_UNIT_MAX_CHARS` | `1500` / `45000` | 분석 단위 크기 상한 |
-| `BEOM_WORKBENCH_CONTEXT_MAX_CHARS` | `24000` | `context` 한 페이지 크기 |
-| `BEOM_WORKBENCH_LSP_TIMEOUT_SECONDS` / `_LSP_IDLE_SECONDS` | `900` / `600` | 언어 서버 응답 대기·유휴 종료 |
-| `BEOM_WORKBENCH_RULEPACKS` | — | 추가 진입점 규칙 폴더 |
-| `BEOM_WORKBENCH_CBM` · `_ASTGREP` · `_JOERN` · `_JAVA_HOME` | 자동 탐색 | 엔진 실행 파일 직접 지정 |
+| `BEOM_CODE_HOME` | `~/.beom-code` | 원장·clone·엔진·백업 위치 |
+| `BEOM_CODE_CONTAINER` | `auto` | 격리 실행 엔진 `auto`·`docker`·`wsl`·`none` |
+| `BEOM_CODE_WSL_DISTRO` | `beom-sandbox` | Windows 에서 쓸 WSL 배포판 |
+| `BEOM_CODE_SANDBOX_DIR` | `%LOCALAPPDATA%\beom-code-sandbox` | Windows: 내장 격리 실행이 권한을 준 폴더 기록 위치 |
+| `BEOM_CODE_NO_UPDATE_CHECK` | — | `1` 이면 앱이 새 버전(공개 릴리스 목록)을 확인하지 않음 |
+| `BEOM_CODE_LEASE_SECONDS` | `3600` | 분석 단위 임대 시간 |
+| `BEOM_CODE_UNIT_MAX_LINES` / `_UNIT_MAX_CHARS` | `1500` / `45000` | 분석 단위 크기 상한 |
+| `BEOM_CODE_CONTEXT_MAX_CHARS` | `24000` | `context` 한 페이지 크기 |
+| `BEOM_CODE_LSP_TIMEOUT_SECONDS` / `_LSP_IDLE_SECONDS` | `900` / `600` | 언어 서버 응답 대기·유휴 종료 |
+| `BEOM_CODE_RULEPACKS` | — | 추가 진입점 규칙 폴더 |
+| `BEOM_CODE_CBM` · `_ASTGREP` · `_JOERN` · `_JAVA_HOME` | 자동 탐색 | 엔진 실행 파일 직접 지정 |
 | `CLAUDE_CONFIG_DIR` | `~/.claude` | 스킬을 설치할 Claude Code 설정 폴더 |
 
 ## 안전 원칙
@@ -697,7 +699,7 @@ beom-workbench data --revoke-sandbox       # Windows: 격리 실행에 준 폴�
 
   선택 사항인 Windows 격리 실행의 원리: 명령은 내 토큰을 '쓰기 제한'으로 줄인 사본(특권 모두 제거)으로 돌아, 쓰기는
   격리 전용 신원에게도 허락돼야 합니다. 앱이 그 신원에게 대상 폴더·임시 폴더·쓰는
-  도구 캐시의 *수정* 권한을 줍니다 (그 폴더에 남고, `%LOCALAPPDATA%\beom-workbench-sandbox\granted.txt` 에 기록).
+  도구 캐시의 *수정* 권한을 줍니다 (그 폴더에 남고, `%LOCALAPPDATA%\beom-code-sandbox\granted.txt` 에 기록).
   읽기는 그대로입니다. Windows 에서는 이 방식으로 네트워크를 막을 수 없어 *웹* 권한 규칙이 정합니다. Git Bash 는
   제한 토큰에서 시작하지 못해, 그래서 Claude 는 거기서 PowerShell 을 씁니다. macOS·Linux 에서는 네트워크가 패키지
   저장소에만 접속하고(기본 모드에서도 설치가 되게 — 웹을 거절로 두면 막힘), 테스트·
@@ -725,7 +727,7 @@ beom-workbench data --revoke-sandbox       # Windows: 격리 실행에 준 폴�
 | 첨부한 링크에 **로그인 필요** 가 뜬다 | 앱이 그 페이지를 앱 안의 브라우저 창으로 엽니다 — 로그인한 뒤 **이 문서 가져오기** 를 누릅니다. 이런 링크를 남긴 채 시작하면 먼저 로그인을 요청합니다. |
 | 터미널 창이 잠깐 뜬다 | 자식 프로세스는 창 없이 띄웁니다. 확인된 원인은 에이전트 CLI 의 자동 업데이트가 앱의 로그인 확인(약 15분마다) 때 자기 콘솔을 연 것이었고, 이제 앱이 띄우는 CLI 는 자동 업데이트를 끕니다. CLI 업데이트는 터미널에서 직접 하세요. |
 | macOS: Finder 로 열면 에이전트를 못 찾는다 | 앱이 시작할 때 로그인 셸의 PATH(Homebrew·nvm·`~/.local/bin`)를 읽어 씁니다. |
-| 레퍼런스 분석이 권한(DACL) 오류나 *could not load saved runtime settings* 로 실패 | 구조 지도 엔진은 상위 폴더에 다른 계정의 쓰기 권한이 있는 폴더를 거부합니다. 앱은 엔진 폴더를 `~/.beom-workbench` 아래에 둡니다 — 데이터 폴더를 옮긴 경우에만 생깁니다 (`BEOM_WORKBENCH_HOME` 을 `AppData` 아래로 두는 등). 사용자 폴더 아래에 두세요. |
+| 레퍼런스 분석이 권한(DACL) 오류나 *could not load saved runtime settings* 로 실패 | 구조 지도 엔진은 상위 폴더에 다른 계정의 쓰기 권한이 있는 폴더를 거부합니다. 앱은 엔진 폴더를 `~/.beom-code` 아래에 둡니다 — 데이터 폴더를 옮긴 경우에만 생깁니다 (`BEOM_CODE_HOME` 을 `AppData` 아래로 두는 등). 사용자 폴더 아래에 두세요. |
 | 빌드에 필요한 도구가 없다 (예: Windows 에서 Rust 저장소의 OpenSSL) | 폴더를 고르면 새 작업 화면이 없는 빌드 도구(Rust·OpenSSL·Node.js·JDK·Go)와 **설치** 단추(winget·Homebrew)를 보여 줍니다. 에이전트도 처음에 알고 시작해 중간에 멈추지 않습니다. OpenSSL 을 설치하면 에이전트에게 `OPENSSL_DIR` 을 알아서 넘깁니다. |
 | 검증이 "서버에 연결하지 못함" 으로 실패 | 검증할 때 서버가 떠 있지 않았습니다 — 대개 빌드가 안 됨(빌드 준비물 없음). 검증 탭이 원인별로 묶어 보여 줍니다. |
 | "앱 밖에서 바뀐 결정이 있어 멈췄습니다" | 아래 *안전 원칙* 참고 — 변경 탭을 확인하고 **확인했음** 을 누르면 이어 갑니다. |
@@ -770,4 +772,4 @@ beom-workbench data --revoke-sandbox       # Windows: 격리 실행에 준 폴�
 
 홈의 도구 목록에서 **숨은 문자 정리**를 연다. 붙여 넣은 텍스트만 로컬에서 처리하고 원본은 덮어쓰지 않는다. BOM은 글 앞의 U+FEFF다. 선택 항목은 줄 바꿈 없는 공백, 폭 없는 공백, 단어 결합자와 소프트 하이픈을 바꿀 수 있으니 일반 문장의 결과를 확인한다. 이모지·언어 조합에 쓰이는 ZWJ와 ZWNJ, 양방향 제어 문자는 개수를 표시하고 보존한다. 통계적 워터마크 제거를 검증하는 기능은 아니다.
 
-Claude와 Codex의 공용 도구는 wb_text_cleanup(text, normalize_spacing=False, service=False)다. 선택형 연동은 [watermarks-remover](https://github.com/guillaumemeyer/watermarks-remover)의 POST /clean 텍스트 계약에 맞춰져 있다. 저장소의 설치·모델 구성과 127.0.0.1:8765 서비스 실행은 별도다. 서버의 재작성 모델과 외부 전송 여부, 비용을 확인한 경우에만 실행 환경에서 BEOM_WORKBENCH_TEXT_SERVICE=1을 지정하고 해당 요청에 service=True를 준다. 서버 인증이 필요하면 WATERMARKS_SERVER_API_KEY 환경변수를 사용한다. 재작성 결과는 숫자, 고유명사, 출처 및 의미가 달라지지 않았는지 원문과 비교한다. 웹 UI의 미리보기는 연결 설정과 관계없이 내장 처리만 사용한다.
+Claude와 Codex의 공용 도구는 wb_text_cleanup(text, normalize_spacing=False, service=False)다. 선택형 연동은 [watermarks-remover](https://github.com/guillaumemeyer/watermarks-remover)의 POST /clean 텍스트 계약에 맞춰져 있다. 저장소의 설치·모델 구성과 127.0.0.1:8765 서비스 실행은 별도다. 서버의 재작성 모델과 외부 전송 여부, 비용을 확인한 경우에만 실행 환경에서 BEOM_CODE_TEXT_SERVICE=1을 지정하고 해당 요청에 service=True를 준다. 서버 인증이 필요하면 WATERMARKS_SERVER_API_KEY 환경변수를 사용한다. 재작성 결과는 숫자, 고유명사, 출처 및 의미가 달라지지 않았는지 원문과 비교한다. 웹 UI의 미리보기는 연결 설정과 관계없이 내장 처리만 사용한다.

@@ -17,9 +17,33 @@ def quality() -> None:
     import json
     from types import SimpleNamespace
     from unittest.mock import patch
-    from beom_workbench import codexbridge
-    from beom_workbench.core import agents, agenthome, designstudio, docs, inbox, runner, storage
-    from beom_workbench.modules import run as tools
+    from beom_code import _legacy_settings, codexbridge, config
+    from beom_code.core import agents, agenthome, designstudio, docs, inbox, integration, runner, storage
+    from beom_code.modules import run as tools
+
+    assert integration.bundled_skill().joinpath("SKILL.md").is_file()
+    assert integration.MCP_NAME == agents.MCP_NAME == runner.MCP_NAME == "beom-code"
+    with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ):
+        root = Path(folder).resolve()
+        with patch.object(Path, "home", return_value=root):
+            os.environ.pop("BEOM_CODE_HOME", None)
+            current, legacy = root / ".beom-code", root / ".beom-workbench"
+            assert config._home() == current
+            legacy.mkdir()
+            assert config._home() == legacy
+            current.mkdir()
+            assert config._home() == current
+            for name in ("beom-code", "beom-workbench"):
+                assert inbox._touches(f"cat ~/.{name}/sessions", [])
+                assert not inbox._touches(f"cat ~/{name}/output", [])
+            assert not inbox._touches("cat /users/beoms/.codex/logs", [])
+            os.environ["BEOM_WORKBENCH_HOME"] = str(root / "custom")
+            _legacy_settings()
+            assert config._home() == root / "custom"
+            os.environ["BEOM_CODE_HOME"] = str(root / "beom-code")
+            _legacy_settings()
+            assert config._home() == root / "beom-code"
+            assert inbox._touches("cat ~/beom-code/sessions", [])
 
     sample = {"issues": {"tells": [{"kind": "nested_cards", "el": "#summary", "text": "result"}]}}
     fixes, tips = tools._design_findings(sample)
@@ -33,12 +57,12 @@ def quality() -> None:
         run = {"id": "run_000000000001", "agent": "codex", "target_root": str(root), "policy": {"web": "refuse"}}
         design = root / ".beom" / "design"
         design.mkdir(parents=True)
-        with patch.object(tools, "_run", return_value=run), patch.dict(os.environ, BEOM_WORKBENCH_ROLE="studio",
-                                                                       BEOM_WORKBENCH_STUDIO_WRITE="1"):
+        with patch.object(tools, "_run", return_value=run), patch.dict(os.environ, BEOM_CODE_ROLE="studio",
+                                                                       BEOM_CODE_STUDIO_WRITE="1"):
             assert not tools.wb_studio_file("../escape.html", "bad")["ok"]
             assert tools.wb_studio_file("demo.html", "<p>test</p>")["ok"]
             assert tools.wb_studio_file("demo.html")["content"] == "<p>test</p>"
-            with patch.dict(os.environ, BEOM_WORKBENCH_STUDIO_WRITE="0"):
+            with patch.dict(os.environ, BEOM_CODE_STUDIO_WRITE="0"):
                 assert not tools.wb_studio_file("demo.html", "x")["ok"]
             with patch.object(docs, "_get") as fetch:
                 assert not tools.wb_github_search("design")["ok"]
@@ -51,8 +75,8 @@ def quality() -> None:
         with patch.object(designstudio, "_make_studio", return_value={"ok": False}):
             assert not designstudio.run_studio(settings, run, "", [])["ok"]
             assert (design / "demo.html").is_file()
-        from beom_workbench.core import designreview, machine, textclean
-        from beom_workbench.core import review
+        from beom_code.core import designreview, machine, textclean
+        from beom_code.core import review
         patch_header = "diff --git a/x b/x\n"
         large = patch_header + "@@ -1 +1 @@\n+" + ("x" * 140003) + "TAIL\n"
         pieces, cut = review.split_diff(large)
@@ -94,7 +118,7 @@ def quality() -> None:
             child_request = agents.helper_run(main_request)
             assert child_request["model"] == safe and child_request["effort"] == "medium"
             assert main_request["model"] == parent
-        with patch.dict(os.environ, BEOM_WORKBENCH_JUDGE_MODEL="fable"):
+        with patch.dict(os.environ, BEOM_CODE_JUDGE_MODEL="fable"):
             assert designreview.judge_model() == "opus"
         with patch.object(machine.Path, "home", return_value=design):
             lock = design / ".gpu-job.lock"
@@ -146,9 +170,9 @@ def quality() -> None:
         assert tools.wb_text_cleanup(credit + "\n본문", remove_footer=True)["text"] == credit + "\n본문"
         assert tools.wb_text_cleanup("\u2009a\u200d", True)["text"] == " a\u200d"
         import base64
-        with patch.dict(os.environ, BEOM_WORKBENCH_TEXT_SERVICE="0"):
+        with patch.dict(os.environ, BEOM_CODE_TEXT_SERVICE="0"):
             assert not textclean.service_preview("x")["ok"]
-        with patch.dict(os.environ, BEOM_WORKBENCH_TEXT_SERVICE="1"), patch.object(textclean.http.client, "HTTPConnection") as conn:
+        with patch.dict(os.environ, BEOM_CODE_TEXT_SERVICE="1"), patch.object(textclean.http.client, "HTTPConnection") as conn:
             reply = conn.return_value.getresponse.return_value
             reply.status = 200
             reply.read.return_value = json.dumps({"ok": True, "cleaned": base64.b64encode("수정".encode()).decode()}).encode()
@@ -156,7 +180,7 @@ def quality() -> None:
             reply.status = 302
             assert not tools.wb_text_cleanup("원문", service=True)["ok"]
         from contextlib import nullcontext
-        from beom_workbench.core import brief, designreview, screens
+        from beom_code.core import brief, designreview, screens
         page, css = design / "demo.html", design / "demo-system.css"
         page.write_text('<link rel="stylesheet" href="demo-system.css"><p>work</p>', encoding="utf8")
         css.write_text("p{color:navy}", encoding="utf8")
@@ -230,12 +254,12 @@ def quality() -> None:
 
 def core() -> None:
     quality()
-    import beom_workbench
-    skip = ("beom_workbench.app",) if sys.platform.startswith("linux") else ()
-    for m in pkgutil.walk_packages(beom_workbench.__path__, "beom_workbench."):
+    import beom_code
+    skip = ("beom_code.app",) if sys.platform.startswith("linux") else ()
+    for m in pkgutil.walk_packages(beom_code.__path__, "beom_code."):
         if not m.name.startswith(skip):
             importlib.import_module(m.name)
-    from beom_workbench.core import agents, inbox, workbranch
+    from beom_code.core import agents, inbox, workbranch
 
     repo = Path(tempfile.mkdtemp()) / "repo"
     repo.mkdir()
@@ -250,7 +274,7 @@ def core() -> None:
     assert kind("git push") == "publish" and kind("git switch main") == "branch" and kind("rm -rf /etc") == "delete"
     print([(s["id"], bool(s.get("exe"))) for s in agents.statuses(check=False)])
 
-    from beom_workbench.core import sandbox
+    from beom_code.core import sandbox
     st = sandbox.status()
     print("sandbox", st)
     assert st["ready"] or st.get("install"), st  # 준비됐거나, 처음 설정에서 돌릴 설치 명령이 있다
@@ -276,7 +300,7 @@ def core() -> None:
 
 def app() -> None:
     threading.Timer(20, lambda: os._exit(0)).start()  # 창이 뜨고 화면을 그릴 시간을 준 뒤 끝낸다
-    from beom_workbench.app import main
+    from beom_code.app import main
     sys.exit(main.main([]))
 
 

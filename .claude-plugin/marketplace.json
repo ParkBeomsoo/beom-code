@@ -1,14 +1,14 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "beom-workbench",
+  "name": "beom-code",
   "owner": {
     "name": "ParkBeomsoo",
     "url": "https://github.com/ParkBeomsoo"
   },
   "plugins": [
     {
-      "name": "beom-workbench",
-      "description": "Workbench for coding agents: plan, build from a request or a reference repository, and verify against approved acceptance criteria (skill + MCP). Requires the toolkit to be installed separately.",
+      "name": "beom-code",
+      "description": "Beom Code for coding agents: plan, build from a request or a reference repository, and verify against approved acceptance criteria (skill + MCP). Requires the toolkit to be installed separately.",
       "source": "./",
       "version": "0.3.1",
       "category": "development"

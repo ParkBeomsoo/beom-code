@@ -1,4 +1,4 @@
-# beom-workbench
+# Beom Code
 
 [English](README.md) | [한국어](README.ko.md) | [日本語](README.ja.md) | **简体中文**
 
@@ -9,7 +9,7 @@
 
 > 应用界面支持韩语、英语、日语和简体中文。首次启动时跟随系统语言 (其他语言则为韩语)，可在侧边栏的语言按钮中更改。代理使用的语言遵循代理自身的规则 — 需求语言明确时告诉它使用该语言；无法判断时 (只有附件或链接)，或你在代理设置中指定了回复语言时 (Claude Code `language`)，以该设置为准。命令行帮助 (`--help`) 和安装脚本的提示也跟随同一语言。
 
-![version](https://img.shields.io/badge/version-0.3.1-blue) [![smoke](https://github.com/ParkBeomsoo/beom-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/ParkBeomsoo/beom-workbench/actions/workflows/ci.yml) ![python](https://img.shields.io/badge/python-3.11%2B-blue) ![license](https://img.shields.io/badge/license-use%20only%2C%20no%20modification-lightgrey)
+![version](https://img.shields.io/badge/version-0.3.1-blue) [![smoke](https://github.com/ParkBeomsoo/beom-code/actions/workflows/ci.yml/badge.svg)](https://github.com/ParkBeomsoo/beom-code/actions/workflows/ci.yml) ![python](https://img.shields.io/badge/python-3.11%2B-blue) ![license](https://img.shields.io/badge/license-use%20only%2C%20no%20modification-lightgrey)
 
 与其“粗略读一遍别人写的功能再照着做”，不如对整个代码库进行分析并为每条结论附上证据（文件:行号），
 再通过程序确认移植后的结果与原项目行为一致。本工具包同时提供技能、MCP 工具和 CLI，让 Claude Code 等 AI 代理能够按流程使用；
@@ -58,7 +58,7 @@
 | L2 | 确认值从哪里流向哪里 | `dataflow` |
 | L3 | 确认实际被执行 | 覆盖率报告、差分验证 |
 
-**台账** — 分析·移植状态累积在每个项目独立的 SQLite 台账（`~/.beom-workbench/projects/<id>/ledger.db`）中。
+**台账** — 分析·移植状态累积在每个项目独立的 SQLite 台账（`~/.beom-code/projects/<id>/ledger.db`）中。
 即使会话切换，或多个代理同时工作，也会延续同一份记录。
 
 **移植完成条件（7 道门禁）** — 全部满足后，`port-finish` 才会给出完成判定。
@@ -88,16 +88,16 @@
 ## 安装
 
 ```bash
-# 1. 安装工具包 — 在任意目录都可以使用 beom-workbench 命令
-pipx install git+https://github.com/ParkBeomsoo/beom-workbench.git
-# （或）uv tool install git+https://github.com/ParkBeomsoo/beom-workbench.git
+# 1. 安装工具包 — 在任意目录都可以使用 beom-code 命令
+pipx install git+https://github.com/ParkBeomsoo/beom-code.git
+# （或）uv tool install git+https://github.com/ParkBeomsoo/beom-code.git
 
 # 2. 状态检查 — 引擎·语言服务器·技能·MCP 注册
-beom-workbench doctor
+beom-code doctor
 
 # 3. 安装引擎 — 先只查看计划，再只安装选中的项
-beom-workbench setup --languages python typescript
-beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector design-skills lsp:python lsp:typescript coverage
+beom-code setup --languages python typescript
+beom-code setup --apply codebase-memory-mcp ast-grep joern design-detector design-skills lsp:python lsp:typescript coverage
 ```
 
 - 不带任何选项运行 `setup` 时，**只显示计划**，不做任何更改。只安装 `--apply` 中列出的项。
@@ -111,12 +111,12 @@ beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector 
 
 ```bash
 # A. 通过 setup 注册技能 + MCP
-beom-workbench setup --apply skill mcp-register
-beom-workbench setup --apply skill mcp-register --scope project --project-dir <项目>   # 仅用于单个项目
+beom-code setup --apply skill mcp-register
+beom-code setup --apply skill mcp-register --scope project --project-dir <项目>   # 仅用于单个项目
 
 # B. Claude Code 插件（需先按上面第 1 步安装工具包）
-claude plugin marketplace add ParkBeomsoo/beom-workbench
-claude plugin install beom-workbench@beom-workbench
+claude plugin marketplace add ParkBeomsoo/beom-code
+claude plugin install beom-code@beom-code
 ```
 
 - 技能会在安装的副本中记录版本，工具包更新后，`doctor` 会以 `outdated` 提示。
@@ -125,11 +125,13 @@ claude plugin install beom-workbench@beom-workbench
 
 ### 更新与卸载
 
+[Upgrading from beom-workbench](README.md#upgrading-from-beom-workbench)
+
 ```bash
-pipx upgrade beom-workbench
-beom-workbench setup --update                      # 仅将已安装的技能更新到新版本（不会新安装）
-beom-workbench setup --remove skill mcp-register   # 仅撤销本工具包安装·注册的内容
-pipx uninstall beom-workbench
+pipx upgrade beom-code
+beom-code setup --update                      # 仅将已安装的技能更新到新版本（不会新安装）
+beom-code setup --remove skill mcp-register   # 仅撤销本工具包安装·注册的内容
+pipx uninstall beom-code
 ```
 
 ## 桌面应用与自动运行
@@ -137,21 +139,21 @@ pipx uninstall beom-workbench
 **Windows** (PowerShell) — 安装应用，并询问是否创建开始菜单和桌面快捷方式:
 
 ```powershell
-irm https://raw.githubusercontent.com/ParkBeomsoo/beom-workbench/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/ParkBeomsoo/beom-code/main/install.ps1 | iex
 ```
 
-**macOS · Linux**: `curl -fsSL https://raw.githubusercontent.com/ParkBeomsoo/beom-workbench/main/install.sh | sh`
+**macOS · Linux**: `curl -fsSL https://raw.githubusercontent.com/ParkBeomsoo/beom-code/main/install.sh | sh`
 
 手动安装:
 
 ```bash
-pipx install "beom-workbench[app] @ git+https://github.com/ParkBeomsoo/beom-workbench.git"
-beom-workbench                    # 打开应用
-beom-workbench app --shortcut          # 创建开始菜单(搜索) + 桌面快捷方式，--remove-shortcut 删除
+pipx install "beom-code[app] @ git+https://github.com/ParkBeomsoo/beom-code.git"
+beom-code                    # 打开应用
+beom-code app --shortcut          # 创建开始菜单(搜索) + 桌面快捷方式，--remove-shortcut 删除
 ```
 
 首次打开应用时也会询问是否创建快捷方式。Linux 上会创建 `.desktop` 条目；macOS 上安装脚本会创建
-`~/Applications/beom-workbench.app` (可从 Finder、Launchpad、Spotlight 打开；`BEOM_SHORTCUT=none` 则不创建)。
+`~/Applications/Beom Code.app` (可从 Finder、Launchpad、Spotlight 打开；`BEOM_SHORTCUT=none` 则不创建)。
 所有输入框中 Enter 发送 (开始)，Shift+Enter 换行。快捷键在 macOS 上用 ⌘ (⌘N 新任务，⌘Enter 批准开始前确认)，其他系统用 Ctrl。
 
 **在首页选择模式**
@@ -236,10 +238,10 @@ push、发布、文件夹外删除和系统更改始终拒绝。在前台启动�
 
 **数据存放位置** — 全部留在本机。见[数据与存储位置](#数据与存储位置)。
 
-不用应用: `beom-workbench run --mode request --target-root <文件夹> --request "<需求>"` (`--agent codex`、`--resume <运行>`)。在终端运行时会显示进度，并当场询问权限、问题、开始前确认和交接 (也可以在应用中回答)；`--answer app` 则全部在应用中回答。终端批准只能在真实终端中进行，因此代理无法通过管道调用 CLI 代你回答。
+不用应用: `beom-code run --mode request --target-root <文件夹> --request "<需求>"` (`--agent codex`、`--resume <运行>`)。在终端运行时会显示进度，并当场询问权限、问题、开始前确认和交接 (也可以在应用中回答)；`--answer app` 则全部在应用中回答。终端批准只能在真实终端中进行，因此代理无法通过管道调用 CLI 代你回答。
 
 按[官方指南](https://code.claude.com/docs)安装 Claude Code 并执行 `claude auth login`；Codex 用 `npm i -g @openai/codex` 后执行 `codex login`
-(检查: `beom-workbench agent-status`)。自己在自己的电脑上使用时用订阅登录，为他人提供服务时用 API 密钥
+(检查: `beom-code agent-status`)。自己在自己的电脑上使用时用订阅登录，为他人提供服务时用 API 密钥
 ([Anthropic 条款](https://code.claude.com/docs/en/legal-and-compliance))。
 
 ## 快速开始 1: 全量分析仓库
@@ -253,20 +255,20 @@ push、发布、文件夹外删除和系统更改始终拒绝。在前台启动�
 **直接使用 CLI 时**
 
 ```bash
-beom-workbench open https://github.com/<组织>/<仓库> --ref v1.2.0   # 分析专用 clone，固定提交 → project_id
-beom-workbench inventory <pid>                    # 文件分类·符号·结构图·入口点·分析单元
-beom-workbench features <pid>                     # 真实 URL·CLI 入口点列表
+beom-code open https://github.com/<组织>/<仓库> --ref v1.2.0   # 分析专用 clone，固定提交 → project_id
+beom-code inventory <pid>                    # 文件分类·符号·结构图·入口点·分析单元
+beom-code features <pid>                     # 真实 URL·CLI 入口点列表
 
 # 分析循环（重复直到没有单元为止）
-beom-workbench next <pid> --agent a1              # 领取下一个单元
-beom-workbench context <pid> <unit_id> --agent a1 --raw
-beom-workbench finding <pid> <unit_id> --agent a1 --json finding.json   # 结论 + 证据
-beom-workbench unknown-add <pid> --agent a1 --json unknown.json        # 无法确定的内容
-beom-workbench complete <pid> <unit_id> --agent a1 --summary "该单元的作用"
+beom-code next <pid> --agent a1              # 领取下一个单元
+beom-code context <pid> <unit_id> --agent a1 --raw
+beom-code finding <pid> <unit_id> --agent a1 --json finding.json   # 结论 + 证据
+beom-code unknown-add <pid> --agent a1 --json unknown.json        # 无法确定的内容
+beom-code complete <pid> <unit_id> --agent a1 --summary "该单元的作用"
 
-beom-workbench coverage <pid>                     # 文件·符号两个维度的完成率与失败项
-beom-workbench unknowns <pid>                     # 剩余的未确认项
-beom-workbench export <pid>                       # Markdown + JSON 报告
+beom-code coverage <pid>                     # 文件·符号两个维度的完成率与失败项
+beom-code unknowns <pid>                     # 剩余的未确认项
+beom-code export <pid>                       # Markdown + JSON 报告
 ```
 
 `finding.json` 示例：
@@ -283,28 +285,28 @@ beom-workbench export <pid>                       # Markdown + JSON 报告
 
 ```bash
 # 1. 查看移植范围 → 创建移植台账
-beom-workbench slice <pid> "POST /api/v1/orders"
-beom-workbench port-create <pid> --name 订单 --targets "POST /api/v1/orders" --language javascript --target-root <我的仓库>
+beom-code slice <pid> "POST /api/v1/orders"
+beom-code port-create <pid> --name 订单 --targets "POST /api/v1/orders" --language javascript --target-root <我的仓库>
 
 # 2. 保存原项目响应（黄金基准） — 原项目在容器中隔离运行
-beom-workbench port-capture <pid> <port_id> --cases cases.json \
+beom-code port-capture <pid> <port_id> --cases cases.json \
     --source-image <原项目运行镜像> --source-url http://127.0.0.1:18001 --source-cmd "<原项目服务器启动命令>" \
     --coverage-cmd "<生成覆盖率报告的命令>" --coverage-report cov.json --explore 40
 
 # 3. 编写自己的代码 → 逐项记录移植到了哪里
-beom-workbench port-map <pid> <port_id> --json map.json
+beom-code port-map <pid> <port_id> --json map.json
 
 # 4. 比较验证（包括并发请求）
-beom-workbench port-verify <pid> <port_id> --target-url http://127.0.0.1:18002 --target-cmd "node server.js" --concurrency 8
+beom-code port-verify <pid> <port_id> --target-url http://127.0.0.1:18002 --target-cmd "node server.js" --concurrency 8
 
 # 5. 进度与下一步
-beom-workbench port-status <pid> <port_id>
+beom-code port-status <pid> <port_id>
 
 # 6. 人工批准 — 由用户在终端中亲自执行（代理代为执行会被拒绝）
-beom-workbench port-approve <pid> <port_id>
+beom-code port-approve <pid> <port_id>
 
 # 7. 完成判定 — 仅在 7 道门禁全部满足时签发
-beom-workbench port-finish <pid> <port_id>
+beom-code port-finish <pid> <port_id>
 ```
 
 `map.json` 示例 — 移植（`ported`）需填写自己代码的 `路径:行号`，替代·省略需要填写理由。
@@ -334,13 +336,13 @@ beom-workbench port-finish <pid> <port_id>
 在应用中选择 **基于需求**，或使用 CLI：
 
 ```bash
-beom-workbench make-create --name 订单总额 --request "接收数量并计算总额。每个 2000 韩元，10 个及以上优惠 10%，0 及以下返回 400" --target-root <目录>
-beom-workbench make-req <pid> <port_id> --json reqs.json          # [{"text": "总额 = 数量 x 2000 韩元"}, …] → R1, R2 …
-beom-workbench port-capture <pid> <port_id> --cases cases.json --explore 20   # 每条要求写 expect + req
-beom-workbench port-approve <pid> <port_id>                       # 实现之前批准要求·验收标准
-beom-workbench port-map <pid> <port_id> --json map.json           # 要求 → 实现位置 "路径:行号"
-beom-workbench port-verify <pid> <port_id> --target-url http://127.0.0.1:8080 --target-cmd "<服务器启动命令>"
-beom-workbench port-finish <pid> <port_id>
+beom-code make-create --name 订单总额 --request "接收数量并计算总额。每个 2000 韩元，10 个及以上优惠 10%，0 及以下返回 400" --target-root <目录>
+beom-code make-req <pid> <port_id> --json reqs.json          # [{"text": "总额 = 数量 x 2000 韩元"}, …] → R1, R2 …
+beom-code port-capture <pid> <port_id> --cases cases.json --explore 20   # 每条要求写 expect + req
+beom-code port-approve <pid> <port_id>                       # 实现之前批准要求·验收标准
+beom-code port-map <pid> <port_id> --json map.json           # 要求 → 实现位置 "路径:行号"
+beom-code port-verify <pid> <port_id> --target-url http://127.0.0.1:8080 --target-cmd "<服务器启动命令>"
+beom-code port-finish <pid> <port_id>
 ```
 
 - 每个用例都需要 `req`（所验证的要求）和 `expect`（期望值），并且每条要求至少要有一个用例。
@@ -362,13 +364,13 @@ beom-workbench port-finish <pid> <port_id>
 ## 修改原项目后使用 (定制)
 
 ```bash
-beom-workbench extpoints <pid>                                  # 先找出不触碰核心即可插入的位置
-beom-workbench impact <pid> pricing.calc_total --verify         # 修改后受影响的入口点·测试·结论
-beom-workbench custom-add <pid> --description "修改折扣计算" --kind modify --targets pricing.calc_total
+beom-code extpoints <pid>                                  # 先找出不触碰核心即可插入的位置
+beom-code impact <pid> pricing.calc_total --verify         # 修改后受影响的入口点·测试·结论
+beom-code custom-add <pid> --description "修改折扣计算" --kind modify --targets pricing.calc_total
 
 # 原项目发布新版本时
-beom-workbench open <仓库> --ref v1.3.0 && beom-workbench inventory <新 pid>
-beom-workbench compare <基准 pid> <新 pid> --save                # 变更之处 + 与我们的修改冲突之处
+beom-code open <仓库> --ref v1.3.0 && beom-code inventory <新 pid>
+beom-code compare <基准 pid> <新 pid> --save                # 变更之处 + 与我们的修改冲突之处
 ```
 
 如需将修改后的原项目与原始原项目进行比较验证，请把修改后的仓库设为 `--target-root`，然后按照与 [快速开始 2](#快速开始-2-移植功能并验证) 相同的方法验证。
@@ -422,12 +424,12 @@ beom-workbench compare <基准 pid> <新 pid> --save                # 变更之�
 | 按需求构建 | `make-create` `make-req`（之后与 port-* 命令通用） |
 | 移植 | `slice` `port-create` `port-map` `port-capture` `port-verify` `port-accept` `port-status` `port-approve` `port-finish` |
 
-各命令的选项见 `beom-workbench <命令> --help`。所有命令都会输出 `{ok, data, warnings, errors}` JSON，
-失败时 `errors[0].recovery` 中会给出解决方法。面向代理的详细流程见技能文档（`beom-workbench` 技能的 SKILL.md·CLI.md）。
+各命令的选项见 `beom-code <命令> --help`。所有命令都会输出 `{ok, data, warnings, errors}` JSON，
+失败时 `errors[0].recovery` 中会给出解决方法。面向代理的详细流程见技能文档（`beom-code` 技能的 SKILL.md·CLI.md）。
 
 ## 数据与存储位置
 
-和 Claude Code (`~/.claude`)、Codex (`~/.codex`) 一样，所有数据放在主目录下的一个文件夹 (`~/.beom-workbench`，可用 `BEOM_WORKBENCH_HOME` 修改)，
+和 Claude Code (`~/.claude`)、Codex (`~/.codex`) 一样，所有数据放在主目录下的一个文件夹 (`~/.beom-code`，可用 `BEOM_CODE_HOME` 修改)，
 内部按性质划分。不发送到任何地方，也不保存机密 — 密钥和令牌只从环境变量读取，并在输出中遮蔽。
 
 | 文件夹 | 内容 | 可否删除 |
@@ -457,10 +459,10 @@ beom-workbench compare <基准 pid> <新 pid> --save                # 变更之�
 删除运行不会删除批准和验证结果 — 它们留在项目账本里。
 
 ```bash
-beom-workbench data                        # 什么东西在哪里、有多大
-beom-workbench data --trash <运行>          # 把运行移到回收站 (--restore <名称>、--empty-trash)
-beom-workbench data --prune 30 --dry-run   # 30 天未变动的已完成或已隐藏运行
-beom-workbench data --set-cleanup 30       # 启动时自动清理 (0 = 关闭)
+beom-code data                        # 什么东西在哪里、有多大
+beom-code data --trash <运行>          # 把运行移到回收站 (--restore <名称>、--empty-trash)
+beom-code data --prune 30 --dry-run   # 30 天未变动的已完成或已隐藏运行
+beom-code data --set-cleanup 30       # 启动时自动清理 (0 = 关闭)
 ```
 
 在应用中: 侧边栏底部的 **存储空间**，运行的 ⋯ 菜单里的 **移到回收站**。
@@ -469,17 +471,17 @@ beom-workbench data --set-cleanup 30       # 启动时自动清理 (0 = 关闭)
 
 | 环境变量 | 默认值 | 说明 |
 |---|---|---|
-| `BEOM_WORKBENCH_HOME` | `~/.beom-workbench` | 台账·clone·引擎·备份的位置 |
-| `BEOM_WORKBENCH_CONTAINER` | `auto` | 隔离运行引擎 `auto`·`docker`·`wsl`·`none` |
-| `BEOM_WORKBENCH_WSL_DISTRO` | `beom-sandbox` | 在 Windows 上使用的 WSL 发行版 |
-| `BEOM_WORKBENCH_SANDBOX_DIR` | `%LOCALAPPDATA%\beom-workbench-sandbox` | Windows：内置隔离运行记录已授权文件夹的位置 |
-| `BEOM_WORKBENCH_NO_UPDATE_CHECK` | — | 设为 `1` 时应用不再检查新版本 (公开发布列表) |
-| `BEOM_WORKBENCH_LEASE_SECONDS` | `3600` | 分析单元的租用时长 |
-| `BEOM_WORKBENCH_UNIT_MAX_LINES` / `_UNIT_MAX_CHARS` | `1500` / `45000` | 分析单元的大小上限 |
-| `BEOM_WORKBENCH_CONTEXT_MAX_CHARS` | `24000` | `context` 单页大小 |
-| `BEOM_WORKBENCH_LSP_TIMEOUT_SECONDS` / `_LSP_IDLE_SECONDS` | `900` / `600` | 语言服务器响应等待·空闲退出 |
-| `BEOM_WORKBENCH_RULEPACKS` | — | 额外的入口点规则目录 |
-| `BEOM_WORKBENCH_CBM` · `_ASTGREP` · `_JOERN` · `_JAVA_HOME` | 自动查找 | 直接指定引擎可执行文件 |
+| `BEOM_CODE_HOME` | `~/.beom-code` | 台账·clone·引擎·备份的位置 |
+| `BEOM_CODE_CONTAINER` | `auto` | 隔离运行引擎 `auto`·`docker`·`wsl`·`none` |
+| `BEOM_CODE_WSL_DISTRO` | `beom-sandbox` | 在 Windows 上使用的 WSL 发行版 |
+| `BEOM_CODE_SANDBOX_DIR` | `%LOCALAPPDATA%\beom-code-sandbox` | Windows：内置隔离运行记录已授权文件夹的位置 |
+| `BEOM_CODE_NO_UPDATE_CHECK` | — | 设为 `1` 时应用不再检查新版本 (公开发布列表) |
+| `BEOM_CODE_LEASE_SECONDS` | `3600` | 分析单元的租用时长 |
+| `BEOM_CODE_UNIT_MAX_LINES` / `_UNIT_MAX_CHARS` | `1500` / `45000` | 分析单元的大小上限 |
+| `BEOM_CODE_CONTEXT_MAX_CHARS` | `24000` | `context` 单页大小 |
+| `BEOM_CODE_LSP_TIMEOUT_SECONDS` / `_LSP_IDLE_SECONDS` | `900` / `600` | 语言服务器响应等待·空闲退出 |
+| `BEOM_CODE_RULEPACKS` | — | 额外的入口点规则目录 |
+| `BEOM_CODE_CBM` · `_ASTGREP` · `_JOERN` · `_JAVA_HOME` | 自动查找 | 直接指定引擎可执行文件 |
 | `CLAUDE_CONFIG_DIR` | `~/.claude` | 安装技能的 Claude Code 配置目录 |
 
 ## 安全原则

@@ -25,7 +25,7 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       QTWEBENGINE_CHROMIUM_FLAGS: "--disable-gpu --no-sandbox"
       PYTHONIOENCODING: utf-8
-      BEOM_WORKBENCH_HOME: ${{ github.workspace }}/.home
+      BEOM_CODE_HOME: ${{ github.workspace }}/.home
     steps:
       - uses: actions/checkout@v5
         with:
@@ -42,8 +42,8 @@ jobs:
       - name: CLI
         shell: bash
         run: |
-          beom-workbench --help > /dev/null
-          beom-workbench doctor > doctor.json || true
+          beom-code --help > /dev/null
+          beom-code doctor > doctor.json || true
           python -c "import json; d = json.load(open('doctor.json', encoding='utf-8')); print('doctor ok' if 'data' in d else d)"
       - name: Core
         shell: bash
@@ -62,6 +62,6 @@ jobs:
           # 처음 설정에서 설치하는 것과 같은 도구 — 설치 뒤 '준비됨'으로 바뀌는지
           sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap socat
           # 깔렸어도 실제로 격리 공간을 만드는지 — 막혀 있으면 앱의 '구성'과 같은 명령으로 풀고 다시 본다
-          python -c "from beom_workbench.core import sandbox; s = sandbox.status(); print(s); open('fix.sh', 'w').write(s.get('install') or '') if not s['ready'] else None"
+          python -c "from beom_code.core import sandbox; s = sandbox.status(); print(s); open('fix.sh', 'w').write(s.get('install') or '') if not s['ready'] else None"
           if [ -s fix.sh ]; then bash fix.sh; fi
-          python -c "from beom_workbench.core import sandbox; s = sandbox.status(); print(s); assert s['ready'], s"
+          python -c "from beom_code.core import sandbox; s = sandbox.status(); print(s); assert s['ready'], s"

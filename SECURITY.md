@@ -5,7 +5,7 @@
 Please report security problems **privately** through GitHub: open the repository's **Security** tab and choose
 **Report a vulnerability**. Do not open a public issue for vulnerabilities.
 
-Include what you found, how to reproduce it, and the version (`beom-workbench --version` or the app's version label).
+Include what you found, how to reproduce it, and the version (`beom-code --version` or the app's version label).
 You will get a reply as soon as possible; fixes are released from `main`.
 
 ## Supported versions

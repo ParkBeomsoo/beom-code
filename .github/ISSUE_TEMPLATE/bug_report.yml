@@ -22,7 +22,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: "`beom-workbench --version` or the version label in the app"
+      description: "`beom-code --version` or the version label in the app"
     validations:
       required: true
   - type: dropdown

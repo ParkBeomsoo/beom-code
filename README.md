@@ -1,15 +1,15 @@
-# beom-workbench
+# Beom Code
 
 **English** | [한국어](README.ko.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md)
 
-**A desktop workbench for coding agents: plan a feature, build it from a request or from a reference repository, and verify it against acceptance criteria you approved.**
+**A desktop app for coding agents: plan a feature, build it from a request or from a reference repository, and verify it against acceptance criteria you approved.**
 
 
 > The app's interface is available in Korean, English, Japanese and Simplified Chinese. It follows your system language on first start (Korean when the system language is not one of these) and can be changed from the language button in the sidebar. Agents follow their own rules for the language they write in: when the language of your request is clear they are told to use it; when it is not (only an attachment or a link), or when you set a response language in the agent's own settings (Claude Code `language`), the agent's setting applies. Command-line help (`--help`) and the installers' messages follow the same language.
 
-![version](https://img.shields.io/badge/version-0.3.1-blue) [![smoke](https://github.com/ParkBeomsoo/beom-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/ParkBeomsoo/beom-workbench/actions/workflows/ci.yml) ![python](https://img.shields.io/badge/python-3.11%2B-blue) ![license](https://img.shields.io/badge/license-use%20only%2C%20no%20modification-lightgrey)
+![version](https://img.shields.io/badge/version-0.3.1-blue) [![smoke](https://github.com/ParkBeomsoo/beom-code/actions/workflows/ci.yml/badge.svg)](https://github.com/ParkBeomsoo/beom-code/actions/workflows/ci.yml) ![python](https://img.shields.io/badge/python-3.11%2B-blue) ![license](https://img.shields.io/badge/license-use%20only%2C%20no%20modification-lightgrey)
 
-Instead of letting an agent build until it says "done", the workbench fixes the requirements and acceptance cases first, has the
+Instead of letting an agent build until it says "done", Beom Code fixes the requirements and acceptance cases first, has the
 agent work on its own branch, and checks by program that the result meets them — or, when porting, that it behaves like the
 original (every analysis conclusion carries evidence, file:line).
 It ships a skill, MCP tools and a CLI so that AI agents such as Claude Code follow the procedure, and it blocks
@@ -80,7 +80,7 @@ native desktop-app screen checks (Qt · WinForms · WPF) are Windows-only, and C
 | L2 | Where a value flows from and to is confirmed | `dataflow` |
 | L3 | Confirmed to actually execute | coverage report, differential verification |
 
-**Ledger** — analysis and porting state accumulates in a per-project SQLite ledger (`~/.beom-workbench/projects/<id>/ledger.db`).
+**Ledger** — analysis and porting state accumulates in a per-project SQLite ledger (`~/.beom-code/projects/<id>/ledger.db`).
 New sessions and several agents working in parallel continue the same record.
 
 **Porting gates (7)** — `port-finish` issues a completion verdict only when all are met.
@@ -111,16 +111,16 @@ Engine names, licenses and install locations are listed in [THIRD_PARTY.md](THIR
 ## Installation
 
 ```bash
-# 1. Install the toolkit so the beom-workbench command works from any folder
-pipx install git+https://github.com/ParkBeomsoo/beom-workbench.git
-# (or) uv tool install git+https://github.com/ParkBeomsoo/beom-workbench.git
+# 1. Install the toolkit so the beom-code command works from any folder
+pipx install git+https://github.com/ParkBeomsoo/beom-code.git
+# (or) uv tool install git+https://github.com/ParkBeomsoo/beom-code.git
 
 # 2. Check status — engines, language servers, skill, MCP registration
-beom-workbench doctor
+beom-code doctor
 
 # 3. Install engines — look at the plan first, then install only what you pick
-beom-workbench setup --languages python typescript
-beom-workbench setup --apply codebase-memory-mcp ast-grep joern design-detector design-skills lsp:python lsp:typescript coverage
+beom-code setup --languages python typescript
+beom-code setup --apply codebase-memory-mcp ast-grep joern design-detector design-skills lsp:python lsp:typescript coverage
 ```
 
 - Without options, `setup` only **shows a plan** and changes nothing. Only the items you list after `--apply` are installed.
@@ -134,25 +134,43 @@ Use one of the two.
 
 ```bash
 # A. Register the skill + MCP with setup
-beom-workbench setup --apply skill mcp-register
-beom-workbench setup --apply skill mcp-register --scope project --project-dir <project>   # one project only
+beom-code setup --apply skill mcp-register
+beom-code setup --apply skill mcp-register --scope project --project-dir <project>   # one project only
 
 # B. Claude Code plugin (install the toolkit with step 1 first)
-claude plugin marketplace add ParkBeomsoo/beom-workbench
-claude plugin install beom-workbench@beom-workbench
+claude plugin marketplace add ParkBeomsoo/beom-code
+claude plugin install beom-code@beom-code
 ```
 
 - The installed skill copy records its version, so `doctor` reports `outdated` after a toolkit update.
 - A skill with the same name you created yourself, or an MCP registration pointing at another installation, is never overwritten — you are told instead.
 - You can use the CLI alone without MCP. Rules such as approval and completion verdicts behave the same in the CLI.
 
+### Upgrading from beom-workbench
+
+Install the renamed package once. The old pipx installation has a different name.
+
+```bash
+pipx install "beom-code[app] @ git+https://github.com/ParkBeomsoo/beom-code.git"
+beom-code doctor
+beom-code app --shortcut
+```
+
+For the CLI alone, omit `[app]` and the shortcut command. If you registered the skill or MCP server,
+run `beom-code setup --apply skill mcp-register` in the same scope and update clients to use `beom-code`.
+Verify your sessions before retiring the old launcher or registration.
+
+Existing sessions and settings stay in `~/.beom-workbench`. Fresh installs use `~/.beom-code`.
+If both folders exist, Beom Code uses `~/.beom-code` unless you set `BEOM_CODE_HOME`.
+The app accepts old `BEOM_WORKBENCH_*` variables and gives the corresponding `BEOM_CODE_*` values priority.
+
 ### Update and removal
 
 ```bash
-pipx upgrade beom-workbench
-beom-workbench setup --update                      # refresh only the skill you already installed (installs nothing new)
-beom-workbench setup --remove skill mcp-register   # undo only what this toolkit installed or registered
-pipx uninstall beom-workbench
+pipx upgrade beom-code
+beom-code setup --update                      # refresh only the skill you already installed (installs nothing new)
+beom-code setup --remove skill mcp-register   # undo only what this toolkit installed or registered
+pipx uninstall beom-code
 ```
 
 ## Desktop app and automatic runs
@@ -160,17 +178,17 @@ pipx uninstall beom-workbench
 **Windows** (PowerShell) — installs the app and asks whether to add Start menu and desktop shortcuts:
 
 ```powershell
-irm https://raw.githubusercontent.com/ParkBeomsoo/beom-workbench/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/ParkBeomsoo/beom-code/main/install.ps1 | iex
 ```
 
-**macOS · Linux**: `curl -fsSL https://raw.githubusercontent.com/ParkBeomsoo/beom-workbench/main/install.sh | sh`
+**macOS · Linux**: `curl -fsSL https://raw.githubusercontent.com/ParkBeomsoo/beom-code/main/install.sh | sh`
 
 Or by hand:
 
 ```bash
-pipx install "beom-workbench[app] @ git+https://github.com/ParkBeomsoo/beom-workbench.git"
-beom-workbench                    # open the app
-beom-workbench app --shortcut          # add Start menu (search) + desktop shortcuts; --remove-shortcut removes them
+pipx install "beom-code[app] @ git+https://github.com/ParkBeomsoo/beom-code.git"
+beom-code                    # open the app
+beom-code app --shortcut          # add Start menu (search) + desktop shortcuts; --remove-shortcut removes them
 ```
 
 **Tools** — the *Tools* row at the bottom of the side bar lists everything the toolkit uses. Required tools (structure map,
@@ -180,7 +198,7 @@ entry-point rules, data flow with a JDK 21 if none is installed, coverage, the d
 against published checksums and go into the toolkit's folder, not the system.
 
 The first time you open the app it also offers to create the shortcuts. On Linux it writes a `.desktop` entry; on macOS the
-installer creates `~/Applications/beom-workbench.app` (opens from Finder, Launchpad and Spotlight; `BEOM_SHORTCUT=none` skips it).
+installer creates `~/Applications/Beom Code.app` (opens from Finder, Launchpad and Spotlight; `BEOM_SHORTCUT=none` skips it).
 In every input box Enter sends (or starts) and Shift+Enter adds a line. Shortcuts use ⌘ on macOS (⌘N new task, ⌘Enter approve the
 start card) and Ctrl elsewhere.
 
@@ -278,7 +296,7 @@ Any other model name can be typed in. Model and effort can be changed during a r
 |---|---|
 | Ask everything | every edit and command is confirmed |
 | Allow edits (default) | edits inside the target folder, build/test commands and read-only commands run directly; other commands (running the project's own scripts, `python -c`, network, paths outside the folder …) and the web are confirmed |
-| Auto | commands and web research run without asking; only files outside the folder are confirmed — use for trusted work. CLI: `beom-workbench run --permission auto` |
+| Auto | commands and web research run without asking; only files outside the folder are confirmed — use for trusted work. CLI: `beom-code run --permission auto` |
 
 Push, publish, deleting outside the folder and system changes are always refused. A dev server started in the foreground (`npm run dev`, `python -m http.server` …) is sent back with a hint — it never returns and would stall the round; it can run in the background, and verification starts and stops servers itself. A command that ends processes (`taskkill`, `kill`, `pkill`, `Stop-Process` …) may end only processes this run started — the toolkit reads each kill tool's own syntax (PIDs, name wildcards, substring patterns, process groups) and checks the processes it would hit against the run's own (the agent's process tree, processes an earlier round left in the work folder, its long jobs). Ending the person's other programs (or every process of a name) is refused with a hint to ask instead, and a kill whose targets cannot be read from the command (piped, variables, filters, command-line patterns, port killers) is sent back to name the PIDs. The check runs before every shell command, whatever the agent's permission mode. Reading the secret file (`.env`, where step cards put keys) is refused the same way, so a key never lands in the conversation. On Windows the built-in isolation cannot run Node build tools (npm, vite, esbuild … cannot start child processes there), so such commands ask to *run outside isolation* — auto mode allows it, and *Always for this project* stops asking. Commands the agent passes to verification tools
 (including commands inside case files) go through the same rules. Auth: *my login* (subscription) or *API key* (reads the key from an
@@ -325,7 +343,7 @@ changes that were already there go into a separate first commit. Commands that l
 rebase, reset --hard, branch deletion) are refused by the *leave the work branch* permission kind, and the branch is checked before and
 after each round and restored if it moved (the run stops if it cannot be). Turn off *Work on a new branch* on the new-task screen to work
 on the current branch. Folders that are not repositories (new projects) are unaffected. Agents can never merge; merging is yours —
-press the branch name in the run header (or run `beom-workbench merge <run> develop|main`).
+press the branch name in the run header (or run `beom-code merge <run> develop|main`).
 
 **Branch flow** — feature branches always start from a clean `main` (or `origin/main` when there is no local `main`). `develop` is an
 experiment branch: merge a feature into `develop` to try it, and apply it by merging the *feature* into `main`; `develop` itself is never
@@ -351,11 +369,11 @@ There is no limit by default: a run that makes no progress (ledger, plan or targ
 set the flow to *follow the recommendations* to have it decide by its recommendations, build and verify before you look at anything.
 
 **Round rules** — set under the run options (applies to every run, and running runs pick up a change at their next decision) or with
-`beom-workbench rounds`: `stall_rounds` (no-progress rounds before stopping, default 3), `hard_rounds` (safety cap even when unlimited, 50),
+`beom-code rounds`: `stall_rounds` (no-progress rounds before stopping, default 3), `hard_rounds` (safety cap even when unlimited, 50),
 `round_idle_min` (end a round after this many silent minutes, 30), `round_max_min` (end a round that keeps producing output but never finishes, 120 — time spent waiting for your answers is not counted), `notify` (`all`, `important` = done/failed only, or `off`; a run notifies once until you look at the window again, then only flashes the taskbar), `transient_retries` (5), `fail_rounds` (2) and `cost_budget_usd` (stop a run once it has spent this much — Claude Code only, which reports cost; 0 = no cap; continuing counts again from there).
-`beom-workbench rounds --set stall_rounds=5`, `--reset` restores the defaults.
+`beom-code rounds --set stall_rounds=5`, `--reset` restores the defaults.
 
-The agent handles its own quota and retries. A terminal usage limit preserves the unfinished round for manual continuation. Workbench never schedules a quota retry.
+The agent handles its own quota and retries. A terminal usage limit preserves the unfinished round for manual continuation. Beom Code never schedules a quota retry.
 
 **When a round ends in an error** — it is handled apart from "no progress", and the failed round is not counted.
 
@@ -380,12 +398,12 @@ starts it for the shot and stops it, and removes files it created meanwhile.
 
 **Where data lives** — everything stays on your computer. See [Data and storage](#data-and-storage).
 
-Without the app: `beom-workbench run --mode request --target-root <folder> --request "<request>"` (`--agent codex`, `--resume <run>`). Run from a terminal, it shows progress and asks permissions, questions, the approval card and the handoff right there (the app works in parallel); `--answer app` leaves everything to the app. Approvals in the terminal need a real terminal, so an agent piping the CLI cannot answer as you.
+Without the app: `beom-code run --mode request --target-root <folder> --request "<request>"` (`--agent codex`, `--resume <run>`). Run from a terminal, it shows progress and asks permissions, questions, the approval card and the handoff right there (the app works in parallel); `--answer app` leaves everything to the app. Approvals in the terminal need a real terminal, so an agent piping the CLI cannot answer as you.
 
 New Codex runs start with sandboxing off. Turn it on for a run in **Run options → Sandboxed execution** or with `--sandbox`. This enables Codex's filesystem and network isolation for that run.
 
 Install Claude Code by the [official guide](https://code.claude.com/docs) and run `claude auth login`; Codex with `npm i -g @openai/codex`
-and `codex login` (check with `beom-workbench agent-status`). Use a subscription login for your own use on your own computer; use an API key
+and `codex login` (check with `beom-code agent-status`). Use a subscription login for your own use on your own computer; use an API key
 to serve other people ([Anthropic terms](https://code.claude.com/docs/en/legal-and-compliance)).
 
 ## Quick start 1: analyze a whole repository
@@ -399,20 +417,20 @@ The skill follows the procedure below. For large repositories several sub-agents
 **Using the CLI directly**
 
 ```bash
-beom-workbench open https://github.com/<org>/<repo> --ref v1.2.0   # analysis-only clone pinned to a commit → project_id
-beom-workbench inventory <pid>                    # file classes, symbols, structure map, entry points, analysis units
-beom-workbench features <pid>                     # actual URL and CLI entry-point list
+beom-code open https://github.com/<org>/<repo> --ref v1.2.0   # analysis-only clone pinned to a commit → project_id
+beom-code inventory <pid>                    # file classes, symbols, structure map, entry points, analysis units
+beom-code features <pid>                     # actual URL and CLI entry-point list
 
 # analysis loop (repeat until no units are left)
-beom-workbench next <pid> --agent a1              # take the next unit
-beom-workbench context <pid> <unit_id> --agent a1 --raw
-beom-workbench finding <pid> <unit_id> --agent a1 --json finding.json   # conclusion + evidence
-beom-workbench unknown-add <pid> --agent a1 --json unknown.json        # what could not be confirmed
-beom-workbench complete <pid> <unit_id> --agent a1 --summary "what this unit does"
+beom-code next <pid> --agent a1              # take the next unit
+beom-code context <pid> <unit_id> --agent a1 --raw
+beom-code finding <pid> <unit_id> --agent a1 --json finding.json   # conclusion + evidence
+beom-code unknown-add <pid> --agent a1 --json unknown.json        # what could not be confirmed
+beom-code complete <pid> <unit_id> --agent a1 --summary "what this unit does"
 
-beom-workbench coverage <pid>                     # completion on both axes (files, symbols) and failing items
-beom-workbench unknowns <pid>                     # remaining unknowns
-beom-workbench export <pid>                       # Markdown + JSON report
+beom-code coverage <pid>                     # completion on both axes (files, symbols) and failing items
+beom-code unknowns <pid>                     # remaining unknowns
+beom-code export <pid>                       # Markdown + JSON report
 ```
 
 `finding.json` example:
@@ -429,28 +447,28 @@ Example: porting the original's `POST /api/v1/orders` into your repository in an
 
 ```bash
 # 1. See the scope → create a porting ledger
-beom-workbench slice <pid> "POST /api/v1/orders"
-beom-workbench port-create <pid> --name orders --targets "POST /api/v1/orders" --language javascript --target-root <your repo>
+beom-code slice <pid> "POST /api/v1/orders"
+beom-code port-create <pid> --name orders --targets "POST /api/v1/orders" --language javascript --target-root <your repo>
 
 # 2. Save the original's responses (golden) — the original runs isolated in a container
-beom-workbench port-capture <pid> <port_id> --cases cases.json \
+beom-code port-capture <pid> <port_id> --cases cases.json \
     --source-image <image that runs the original> --source-url http://127.0.0.1:18001 --source-cmd "<command that starts the original server>" \
     --coverage-cmd "<command that writes the coverage report>" --coverage-report cov.json --explore 40
 
 # 3. Write your code → record where each item went
-beom-workbench port-map <pid> <port_id> --json map.json
+beom-code port-map <pid> <port_id> --json map.json
 
 # 4. Differential verification (including concurrent requests)
-beom-workbench port-verify <pid> <port_id> --target-url http://127.0.0.1:18002 --target-cmd "node server.js" --concurrency 8
+beom-code port-verify <pid> <port_id> --target-url http://127.0.0.1:18002 --target-cmd "node server.js" --concurrency 8
 
 # 5. Progress and next step
-beom-workbench port-status <pid> <port_id>
+beom-code port-status <pid> <port_id>
 
 # 6. Human approval — the user runs this in a terminal (refused when an agent runs it)
-beom-workbench port-approve <pid> <port_id>
+beom-code port-approve <pid> <port_id>
 
 # 7. Completion verdict — issued only when all 7 gates are met
-beom-workbench port-finish <pid> <port_id>
+beom-code port-finish <pid> <port_id>
 ```
 
 `map.json` example — `ported` needs a `path:line` in your code; `replaced` and `omitted` need a reason.
@@ -480,13 +498,13 @@ beom-workbench port-finish <pid> <port_id>
 Pick **Request based** in the app, or with the CLI:
 
 ```bash
-beom-workbench make-create --name order-total --request "Total from quantity. 2000 each, 10% off for 10 or more, 400 for 0 or less" --target-root <folder>
-beom-workbench make-req <pid> <port_id> --json reqs.json          # [{"text": "total = qty x 2000"}, …] → R1, R2 …
-beom-workbench port-capture <pid> <port_id> --cases cases.json --explore 20   # expect + req for each requirement
-beom-workbench port-approve <pid> <port_id>                       # approve requirements and criteria before building
-beom-workbench port-map <pid> <port_id> --json map.json           # requirement → implementation "path:line"
-beom-workbench port-verify <pid> <port_id> --target-url http://127.0.0.1:8080 --target-cmd "<command that starts the server>"
-beom-workbench port-finish <pid> <port_id>
+beom-code make-create --name order-total --request "Total from quantity. 2000 each, 10% off for 10 or more, 400 for 0 or less" --target-root <folder>
+beom-code make-req <pid> <port_id> --json reqs.json          # [{"text": "total = qty x 2000"}, …] → R1, R2 …
+beom-code port-capture <pid> <port_id> --cases cases.json --explore 20   # expect + req for each requirement
+beom-code port-approve <pid> <port_id>                       # approve requirements and criteria before building
+beom-code port-map <pid> <port_id> --json map.json           # requirement → implementation "path:line"
+beom-code port-verify <pid> <port_id> --target-url http://127.0.0.1:8080 --target-cmd "<command that starts the server>"
+beom-code port-finish <pid> <port_id>
 ```
 
 - Each case needs `req` (which requirement it checks) and `expect`; every requirement needs at least one case.
@@ -530,13 +548,13 @@ In the app, a request run also does the following on its own:
 ## Customizing the original in place
 
 ```bash
-beom-workbench extpoints <pid>                                  # first, places to plug in without touching the core
-beom-workbench impact <pid> pricing.calc_total --verify         # entry points, tests and conclusions affected by a change
-beom-workbench custom-add <pid> --description "change discount calculation" --kind modify --targets pricing.calc_total
+beom-code extpoints <pid>                                  # first, places to plug in without touching the core
+beom-code impact <pid> pricing.calc_total --verify         # entry points, tests and conclusions affected by a change
+beom-code custom-add <pid> --description "change discount calculation" --kind modify --targets pricing.calc_total
 
 # when a new upstream version is released
-beom-workbench open <repo> --ref v1.3.0 && beom-workbench inventory <new pid>
-beom-workbench compare <base pid> <new pid> --save              # what changed + where it collides with your modifications
+beom-code open <repo> --ref v1.3.0 && beom-code inventory <new pid>
+beom-code compare <base pid> <new pid> --save              # what changed + where it collides with your modifications
 ```
 
 To verify the modified original against the unmodified one, use the modified repository as `--target-root` and follow [Quick start 2](#quick-start-2-port-a-feature-and-verify-it).
@@ -590,13 +608,13 @@ Keys outside this table are rejected when the file is saved (a misspelled key su
 | Request-based build | `make-create` `make-req` (then the shared port-* commands) |
 | Porting | `slice` `port-create` `port-map` `port-capture` `port-verify` `port-accept` `port-status` `port-approve` `port-finish` |
 
-Options for each command: `beom-workbench <command> --help`. Every command prints `{ok, data, warnings, errors}` JSON;
-on failure `errors[0].recovery` tells you how to fix it. The detailed agent procedure is in the skill documents (SKILL.md and CLI.md of the `beom-workbench` skill).
+Options for each command: `beom-code <command> --help`. Every command prints `{ok, data, warnings, errors}` JSON;
+on failure `errors[0].recovery` tells you how to fix it. The detailed agent procedure is in the skill documents (SKILL.md and CLI.md of the `beom-code` skill).
 
 ## Data and storage
 
 Like Claude Code (`~/.claude`) and Codex (`~/.codex`), everything lives in one folder in your home directory
-(`~/.beom-workbench`, change with `BEOM_WORKBENCH_HOME`), split by what it is. Nothing is sent anywhere, and no secrets are stored —
+(`~/.beom-code`, change with `BEOM_CODE_HOME`), split by what it is. Nothing is sent anywhere, and no secrets are stored —
 keys and tokens are read from environment variables only and masked in output.
 
 | Folder | What | Delete? |
@@ -630,13 +648,13 @@ yourself (an agent may have analyzed them directly). At start-up the app also re
 (they were copied into the target folder when the run started) and other leftovers.
 
 ```bash
-beom-workbench data                        # where everything is and how big
-beom-workbench data --trash <run>          # move a run to the trash (--restore <name>, --empty-trash)
-beom-workbench data --prune 30 --dry-run   # finished or hidden runs untouched for 30 days
-beom-workbench data --set-cleanup 30       # clean those up automatically at start-up (0 = off)
-beom-workbench data --delete-project <id>  # delete a ledger no run uses
-beom-workbench data --clear-browser        # sign out of sites used for document links
-beom-workbench data --revoke-sandbox       # Windows: remove the folder permissions given to the sandbox
+beom-code data                        # where everything is and how big
+beom-code data --trash <run>          # move a run to the trash (--restore <name>, --empty-trash)
+beom-code data --prune 30 --dry-run   # finished or hidden runs untouched for 30 days
+beom-code data --set-cleanup 30       # clean those up automatically at start-up (0 = off)
+beom-code data --delete-project <id>  # delete a ledger no run uses
+beom-code data --clear-browser        # sign out of sites used for document links
+beom-code data --revoke-sandbox       # Windows: remove the folder permissions given to the sandbox
 ```
 
 In the app: **Storage** at the bottom of the sidebar, and **Move to trash** in a run's ⋯ menu.
@@ -645,17 +663,17 @@ In the app: **Storage** at the bottom of the sidebar, and **Move to trash** in a
 
 | Environment variable | Default | Description |
 |---|---|---|
-| `BEOM_WORKBENCH_HOME` | `~/.beom-workbench` | location of ledgers, clones, engines and backups |
-| `BEOM_WORKBENCH_CONTAINER` | `auto` | isolated execution engine: `auto`·`docker`·`wsl`·`none` |
-| `BEOM_WORKBENCH_WSL_DISTRO` | `beom-sandbox` | WSL distribution used on Windows |
-| `BEOM_WORKBENCH_SANDBOX_DIR` | `%LOCALAPPDATA%\beom-workbench-sandbox` | Windows: where the built-in isolation records which folders it granted |
-| `BEOM_WORKBENCH_NO_UPDATE_CHECK` | — | set to `1` to stop the app checking the public release list for a new version |
-| `BEOM_WORKBENCH_LEASE_SECONDS` | `3600` | analysis unit lease time |
-| `BEOM_WORKBENCH_UNIT_MAX_LINES` / `_UNIT_MAX_CHARS` | `1500` / `45000` | analysis unit size limits |
-| `BEOM_WORKBENCH_CONTEXT_MAX_CHARS` | `24000` | page size of `context` |
-| `BEOM_WORKBENCH_LSP_TIMEOUT_SECONDS` / `_LSP_IDLE_SECONDS` | `900` / `600` | language server response timeout / idle shutdown |
-| `BEOM_WORKBENCH_RULEPACKS` | — | additional entry-point rule folder |
-| `BEOM_WORKBENCH_CBM` · `_ASTGREP` · `_JOERN` · `_JAVA_HOME` | auto-detected | explicit engine executables |
+| `BEOM_CODE_HOME` | `~/.beom-code` | location of ledgers, clones, engines and backups |
+| `BEOM_CODE_CONTAINER` | `auto` | isolated execution engine: `auto`·`docker`·`wsl`·`none` |
+| `BEOM_CODE_WSL_DISTRO` | `beom-sandbox` | WSL distribution used on Windows |
+| `BEOM_CODE_SANDBOX_DIR` | `%LOCALAPPDATA%\beom-code-sandbox` | Windows: where the built-in isolation records which folders it granted |
+| `BEOM_CODE_NO_UPDATE_CHECK` | — | set to `1` to stop the app checking the public release list for a new version |
+| `BEOM_CODE_LEASE_SECONDS` | `3600` | analysis unit lease time |
+| `BEOM_CODE_UNIT_MAX_LINES` / `_UNIT_MAX_CHARS` | `1500` / `45000` | analysis unit size limits |
+| `BEOM_CODE_CONTEXT_MAX_CHARS` | `24000` | page size of `context` |
+| `BEOM_CODE_LSP_TIMEOUT_SECONDS` / `_LSP_IDLE_SECONDS` | `900` / `600` | language server response timeout / idle shutdown |
+| `BEOM_CODE_RULEPACKS` | — | additional entry-point rule folder |
+| `BEOM_CODE_CBM` · `_ASTGREP` · `_JOERN` · `_JAVA_HOME` | auto-detected | explicit engine executables |
 | `CLAUDE_CONFIG_DIR` | `~/.claude` | Claude Code config folder the skill is installed into |
 
 ## Safety principles
@@ -686,7 +704,7 @@ In the app: **Storage** at the bottom of the sidebar, and **Move to trash** in a
 
   How the optional Windows sandbox works: commands get a write-restricted copy of your own token (all privileges removed), so a write
   must also be allowed for a sandbox-only identity; the app grants that identity *modify* on the target folder, the temp folder and the
-  tool caches it uses (the grant stays on those folders and is recorded in `%LOCALAPPDATA%\beom-workbench-sandbox\granted.txt`).
+  tool caches it uses (the grant stays on those folders and is recorded in `%LOCALAPPDATA%\beom-code-sandbox\granted.txt`).
   Reading is unchanged. The network cannot be limited this way on Windows — the *web* permission rule decides. Git Bash cannot start
   under a restricted token, which is why Claude uses PowerShell there. On macOS and Linux, network access is limited to package
   registries (so installs work in the default mode; closed when web is refused) and servers on 127.0.0.1 are allowed for tests and
@@ -715,7 +733,7 @@ In the app: **Storage** at the bottom of the sidebar, and **Move to trash** in a
 | An attached link says **login needed** | The app opens its own browser window for that page — sign in there, then press **Get this document**. Starting a run with such a link still attached asks for the sign-in first. |
 | A terminal window flashes up | Child processes are started without windows. The one known source was an agent CLI's own auto-updater opening a console when the app checked logins (about every 15 minutes); the app now disables CLI auto-update for the processes it starts. Update the CLIs yourself from a terminal. |
 | macOS: agents not found when opened from Finder | The app reads your login shell's PATH at start (Homebrew, nvm, `~/.local/bin`). |
-| Reference analysis fails with a permission (DACL) error or *could not load saved runtime settings* | The structure-map engine refuses folders whose parent folders another account can write to. The app keeps its engine folders under `~/.beom-workbench`; this only happens if the data folder was moved (e.g. `BEOM_WORKBENCH_HOME` under `AppData`) — keep it under your user folder. |
+| Reference analysis fails with a permission (DACL) error or *could not load saved runtime settings* | The structure-map engine refuses folders whose parent folders another account can write to. The app keeps its engine folders under `~/.beom-code`; this only happens if the data folder was moved (e.g. `BEOM_CODE_HOME` under `AppData`) — keep it under your user folder. |
 | A build needs a tool you don't have (e.g. OpenSSL for a Rust project on Windows) | When you pick a folder, the new-task screen lists missing build tools (Rust, OpenSSL, Node.js, JDK, Go) with an **Install** button (winget / Homebrew); the agent is told up front instead of stopping mid-run. Once OpenSSL is installed, `OPENSSL_DIR` is set for the agent automatically. |
 | Checks fail with "could not connect to the server" | The server was not running during the check — usually it could not be built (missing build prerequisites). The Checks tab groups failures by cause. |
 | A run stopped with "decisions changed outside the app" | See *Safety principles* — review the Changes tab, then press **Confirmed** to continue. |

@@ -5,9 +5,9 @@ Thanks for taking the time to help.
 ## Bugs and ideas
 
 - **Bugs**: open an issue with the *Bug report* form — what you did, what you expected, what happened, and the version
-  (`beom-workbench --version` or the version label in the app). Logs or screenshots help; remove anything private first.
+  (`beom-code --version` or the version label in the app). Logs or screenshots help; remove anything private first.
 - **Ideas and feature requests**: open an issue with the *Feature request* form.
-- **Questions**: use [Discussions](https://github.com/ParkBeomsoo/beom-workbench/discussions).
+- **Questions**: use [Discussions](https://github.com/ParkBeomsoo/beom-code/discussions).
 - **Security problems**: never in a public issue — see [SECURITY.md](SECURITY.md).
 
 ## Pull requests
