@@ -80,8 +80,9 @@ class ProtoHandler(QWebEngineUrlSchemeHandler):
 
 
 APP_NAME = "beom-workbench"
+DISPLAY_NAME = "Beom Code"
 APP_ID = "beom.workbench.app"
-BG = "#f6f6f3"
+BG = "#fcfcfd"
 BRAND = "#a85a08"  # app.css --signal (밝은 테마) — 아이콘 '작업대'의 호박
 
 
@@ -92,7 +93,7 @@ def _icon_pixmap(size: int) -> QPixmap:
     pm.fill(Qt.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
-    # 32px 이하(작업 표시줄·탭)는 그림자 없는 작은 판 — 큰 판의 그림자·얇은 금색이 작은 크기에서 뭉개졌다
+    # Keep the small mark crisp in the tray.
     art = "mark-small.svg" if size <= 32 else "mark.svg"
     QSvgRenderer(QByteArray((web_root() / art).read_bytes())).render(p, QRectF(0, 0, size, size))
     p.end()
@@ -248,7 +249,7 @@ class Window(QMainWindow):
     def __init__(self, settings=None):
         super().__init__()
         self.settings = settings or load_settings()
-        self.setWindowTitle(APP_NAME)
+        self.setWindowTitle(DISPLAY_NAME)
         self.setWindowIcon(app_icon())
         try:  # 앱 바깥 부품(브라우저 패널의 단추·주소창)도 앱과 같은 글꼴로
             from PySide6.QtGui import QFontDatabase
@@ -295,7 +296,7 @@ class Window(QMainWindow):
         self.browser = None
         self.setCentralWidget(self.split)
         self.tray = QSystemTrayIcon(app_icon(), self)
-        self.tray.setToolTip(APP_NAME)
+        self.tray.setToolTip(DISPLAY_NAME)
         self.tray.activated.connect(lambda *_: (self.showNormal(), self.activateWindow()))
         self.tray.messageClicked.connect(lambda: (self.showNormal(), self.activateWindow()))
         self.tray.show()
@@ -357,7 +358,7 @@ class Window(QMainWindow):
         busy = [rid for rid, t in list(self.api.threads.items()) if t.is_alive()]
         if busy:
             from beom_workbench import i18n
-            ans = QMessageBox.question(self, APP_NAME, i18n.tr(
+            ans = QMessageBox.question(self, DISPLAY_NAME, i18n.tr(
                 f"진행 중인 작업이 {len(busy)}개 있습니다.\n닫으면 멈춥니다 — 나중에 '이어서'로 계속할 수 있습니다. 닫을까요?", self.api.lang()))
             if ans != QMessageBox.StandardButton.Yes:
                 e.ignore()
@@ -423,7 +424,7 @@ def main(argv: list[str] | None = None) -> int:
     QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     app = QApplication(argv if argv is not None else sys.argv)
     app.setApplicationName(APP_NAME)
-    app.setApplicationDisplayName(APP_NAME)
+    app.setApplicationDisplayName(DISPLAY_NAME)
     app.setWindowIcon(app_icon())
     w = Window()
     w.show()

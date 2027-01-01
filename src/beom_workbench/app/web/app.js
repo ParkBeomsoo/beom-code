@@ -96,6 +96,7 @@ function h(tag, attrs, ...kids) {
     else if (k === "text") el.textContent = t(v);
     else el.setAttribute(k, v === true ? "" : T_ATTRS.has(k) ? t(v) : v);
   }
+  if (tag === "input" && el.classList.contains("pin") && el.placeholder && !el.hasAttribute("aria-label")) el.setAttribute("aria-label", el.placeholder);
   for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : document.createTextNode(t(String(k))));
   return el;
 }
@@ -208,8 +209,8 @@ function applyLang(info) {
   for (const el of document.querySelectorAll("[data-t]")) { el.dataset.src = el.dataset.src || el.textContent; el.textContent = t(el.dataset.src); }
   for (const el of document.querySelectorAll("[data-tp]")) { el.placeholder = t(el.dataset.tp); el.setAttribute("aria-label", t(el.dataset.tp)); }  // the hint goes once typing starts — the name stays
   const names = (info && info.languages) || {};
-  // 사이드바 아래 줄에 세 단추가 들어가게 — 언어는 코드로 짧게, 이름은 말풍선으로
-  const lab = $("#langlabel"); if (lab) { lab.textContent = String(I18N.lang || "ko").toUpperCase(); lab.parentElement.title = names[I18N.lang] || I18N.lang; }
+  localizeWorkspace();
+  const lab = $("#langlabel"); if (lab) { lab.textContent = names[I18N.lang] || I18N.lang; lab.parentElement.title = names[I18N.lang] || I18N.lang; }
 }
 function langPop(anchor) {
   const info = I18N.info || {}, names = info.languages || { ko: "한국어" };
@@ -450,7 +451,7 @@ function drawData(anchor) {
 
 // 실행 하나의 메뉴 — 이름 바꾸기, 목록에서 숨기기
 function runMenu(anchor, r) {
-  const name = h("input", { class: "pin", value: r.name || "", onkeydown: async (e) => {
+  const name = h("input", { class: "pin", "aria-label": "이름 바꾸기 (Enter)", value: r.name || "", onkeydown: async (e) => {
     if (e.key === "Enter") { const x = await call("renameRun", r.id, e.target.value); if (x.ok) { closePop(); refresh(); } } } });
   popover(anchor, { width: 260, content: h("div", { class: "optpop" }, h("div", { class: "pt", text: "이름 바꾸기 (Enter)" }), h("div", { class: "pf", style: "border:none;margin:0" }, name),
     h("button", { class: "pi", onclick: () => { closePop(); retryRun(r.id); } },
@@ -470,6 +471,7 @@ function runMenu(anchor, r) {
 async function retryRun(id) {
   const x = await call("retryDraft", id); if (!x.ok) return;
   const v = x.data;
+  if ($("#app").matches(".history-open:not(.sessions-on)")) $("#switcher").click();
   goHome();
   S.mode = v.mode; S.agentPicked = true;
   Object.assign(S.draft, { name: v.name || "", request: v.request, attachments: v.attachments, target_root: v.target_root, context_dir: v.context_dir,
@@ -482,33 +484,46 @@ async function retryRun(id) {
     "에이전트·모델을 바꾼 뒤 시작하세요" + (v.missing ? `: 찾을 수 없는 첨부 ${v.missing}개는 뺐습니다` : ""), 7000);
 }
 
-// ---------------------------------------------------------------- 사이드바
+// ---------------------------------------------------------------- Task switcher
 function renderSide() {
-  const sig = JSON.stringify([S.runs, S.current, S.agents, S.showHidden, S.sandbox, S.engines, S.tools, S.runQ]);
+  const sig = JSON.stringify([S.runs, S.current, S.agents, S.showHidden, S.sandbox, S.engines, S.tools, S.runQ, S.groupRuns, S.byFolder, S.needsMe]);
   if (sig === S.sig.side) return; S.sig.side = sig;
   const box = $("#runs"); box.replaceChildren();
-  // 작업이 많아지면 찾기 — 이름·모드·상태·폴더에서 (숨긴 항목도 함께 찾는다)
-  const qbox = $("#runq"); if (qbox) qbox.hidden = S.runs.length < 6 && !S.runQ;
+  // Search by name, mode, status or folder, including hidden tasks.
   const q = (S.runQ || "").trim().toLowerCase();
   const hit = (r) => !q || [r.name, r.mode_text, r.status, r.target_root].some((v) => String(v || "").toLowerCase().includes(q) || t(String(v || "")).toLowerCase().includes(q));
-  const all = S.runs.filter(hit);
+  const hits = S.runs.filter(hit);
+  const awaitMe = (r) => ["turn", "check"].includes(r.tone);
+  const waiting = hits.filter((r) => awaitMe(r) && (!r.archived || q)).length;
+  const all = hits.filter((r) => !S.needsMe || awaitMe(r));
   const shown = all.filter((r) => !r.archived || q), hidden = q ? [] : all.filter((r) => r.archived);
+  sessionStats(shown.length, waiting);
   // 묶음은 상태(tone)로 — '진행 중' 아래에 멈춘 작업이 섞이면 무엇이 돌고 있는지 알 수 없었다. 사용자가 할 일이 있는 것을 맨 위에
   const GROUPS = [["내 차례", ["turn", "check"]], ["진행 중", ["run", "wait"]], ["멈춤", ["idle", "fail"]], ["완료", ["ok"]]];
   const known = new Set(GROUPS.flatMap(([, tones]) => tones));
   const groups = GROUPS.map(([name, tones]) => [name, shown.filter((r) => tones.includes(r.tone) || (name === "멈춤" && !known.has(r.tone)))]);
-  const item = (r, group) => {
-    const more = h("button", { class: "more", title: "이름 바꾸기 · 숨기기", onclick: (e) => { e.stopPropagation(); runMenu(e.currentTarget, r); } }, "⋯");
+  const item = (r) => {
+    const more = h("button", { class: "more", title: "이름 바꾸기 · 숨기기",
+      onclick: (e) => { e.stopPropagation(); runMenu(e.currentTarget, r); } }, ico("moreDots"));
     const el = h("div", { class: "run" + (r.id === S.current ? " on" : ""), onclick: () => openRun(r.id),
-      oncontextmenu: (e) => { e.preventDefault(); runMenu(more, r); } },
-      h("span", { class: "t", title: r.name || "", text: r.name || "프로젝트" }), h("span", { class: "dot tone-" + r.tone }),
-      h("span", { class: "m", text: r.status === group ? r.mode_text : `${r.mode_text} · ${r.status}` }), more);  // 묶음 이름과 같은 상태는 되풀이하지 않는다
+      oncontextmenu: (e) => { e.preventDefault(); runMenu(more, r); } });
+    decorateSession(el, r, more);
     return el;
   };
-  for (const [name, rows] of groups) if (rows.length) box.append(h("div", { class: "group", role: "heading", "aria-level": "2" }, h("span", { text: name }), h("em", { text: String(rows.length) })), ...rows.map((r) => item(r, name)));
+  if (S.byFolder) {
+    const folders=new Map();
+    for (const r of shown) {
+      const key = r.target_root || t("폴더 없음");
+      if(!folders.has(key))folders.set(key,[]);
+      folders.get(key).push(r);
+    }
+    for(const [key,rows] of folders)box.append(sessionFolder(key,rows.map(r=>item(r))));
+  } else if (!S.groupRuns) box.append(...shown.map(r => item(r)));
+  else for (const [name, rows] of groups) if (rows.length) box.append(h("div", { class: "group", role: "heading", "aria-level": "2" }, h("span", { text: name }), h("em", { text: String(rows.length) })), ...rows.map(item));
   if (hidden.length) box.append(h("div", { class: "group toggle", onclick: () => { S.showHidden = !S.showHidden; S.sig.side = ""; renderSide(); } },
     `숨긴 항목 ${hidden.length} ${S.showHidden ? "▾" : "▸"}`), ...(S.showHidden ? hidden.map(item) : []));
   if (!S.runs.length) box.append(h("div", { class: "group", text: "프로젝트" }), h("div", { class: "empty", text: "아직 없습니다" }));
+  else if (S.needsMe && !shown.length) box.append(h("div",{class:"empty",text:"확인할 세션이 없습니다"}));
   else if (q && !all.length) box.append(h("div", { class: "empty", text: "찾는 작업이 없습니다" }));
   const ag = $("#agents"); ag.replaceChildren();
   const missing = S.agents.filter((a) => !a.exe && a.install);
@@ -600,7 +615,7 @@ function toolsPop(anchor, tools) {
   const optRow = (x) => {
     const el = row(x);
     if (x.can) {
-      const cb = h("input", { type: "checkbox", class: "tpick", title: "고르기", onclick: (e) => e.stopPropagation(),
+      const cb = h("input", { type: "checkbox", class: "tpick", title: "고르기", "aria-label": x.name, onclick: (e) => e.stopPropagation(),
         onchange: (e) => { if (e.target.checked) picked.add(x.id); else picked.delete(x.id); sync(); } });
       const name = el.querySelector("b"); if (name) name.prepend(cb); else el.prepend(cb);  // 이름 줄 안에 — 줄 칸 배치가 흐트러지지 않게
     }
@@ -755,8 +770,11 @@ function renderHome() {
         S.preparing ? h("span", { class: "spin" }) : ico("up"))));
   const wrap = h("div", { class: "homewrap" }, h("div", { class: "homein" },
     shortcutBanner(),
-    h("h1", { text: { request: "무엇을 만들까요?", reference: "어떤 기능을 가져올까요?", plan: "무엇을 기획할까요?", free: "무엇을 할까요?" }[S.mode] || "무엇을 만들까요?" }),
-    modeTabs, modeInfo,
+    h("section", { class: "methods" },
+      h("h2", { text: modeTabs.getAttribute("aria-label") }), modeTabs),
+    h("section", { class: "launch" },
+      h("h1", { text: { request: "무엇을 만들까요?", reference: "어떤 기능을 가져올까요?", plan: "무엇을 기획할까요?", free: "무엇을 할까요?" }[S.mode] || "무엇을 만들까요?" }),
+      modeInfo,
     S.createError ? h("div", { class: "createerr", role: "alert" }, ico("alert"),
       h("div", { class: "ce-body" }, h("b", { text: "작업을 시작하지 못했습니다" }), h("pre", { text: S.createError })),
       h("button", { class: "btn sm", onclick: () => { if (navigator.clipboard) navigator.clipboard.writeText(S.createError); toast("복사했습니다", 1500); } }, "복사"),
@@ -800,11 +818,7 @@ function renderHome() {
     ].filter(Boolean).join(" · ") }),
       h("span", { class: "k", text: "Enter 시작 · Shift+Enter 줄바꿈" })),
     (req || S.mode === "plan") && !d.request ? h("div", { class: "examples" }, h("h2", { class: "exh", text: "예시로 채우기" }),
-      ...(S.mode === "plan" ? PLAN_EXAMPLES : EXAMPLES).map((x, i) => h("button", { class: "ex", onclick: () => { d.request = x; renderHome(); } }, ico(["list", "folder", "chat"][i] || "list", "exicon"), h("span", { text: x }), ico("up", "exgo")))) : null,
-    S.runs.length ? h("div", { class: "recent" }, h("h2", { class: "rech", text: "최근 작업" }),
-      h("div", { class: "rtable" }, ...S.runs.slice(0, 6).map((r) => h("div", { class: "rrow", onclick: () => openRun(r.id) },
-        h("span", { class: "dot tone-" + r.tone }), h("span", { class: "t", title: r.name || "", text: r.name }), h("span", { class: "m", text: r.mode_text }),
-        h("span", { class: "m", text: r.status }), h("span", { class: "m", text: ago(r.created_at) }))))) : null));
+      ...(S.mode === "plan" ? PLAN_EXAMPLES : EXAMPLES).map((x, i) => h("button", { class: "ex", onclick: () => { d.request = x; renderHome(); } }, ico(["list", "folder", "chat"][i] || "list", "exicon"), h("span", { text: x }), ico("up", "exgo")))) : null)));
   m.append(wrap);
   $("#right").replaceChildren();
   setTimeout(() => ta.focus(), 0);
@@ -1022,10 +1036,15 @@ async function create() {
 
 // ---------------------------------------------------------------- 프로젝트
 async function openRun(id) {
+  rememberDraft();
+  const ticket = ++sessionTicket;
+  const memory = sessionDrafts.get(id);
+  S.tab = memory?.tab || "spec";
   S.current = id; S.detail = null; S.changes = null; S.changesErr = null; S.file = null; S.msgAtts = []; closePop(); S.edit = null; S.sig = { feed: "", right: "", side: "", cbar: "" };
   const msg = $("#msg"); if (msg) { msg.value = ""; msg.style.height = "auto"; }
   document.getElementById("app").classList.remove("home");
   await refresh();
+  if (ticket === sessionTicket && S.current === id && S.detail) restoreDraft(memory);
 }
 // grow a text box to its content, the placeholder included: a hint longer than one line in a narrow window
 // used to sit behind a scroll bar; refit when the box width changes (height changes are ours, so they are ignored)
@@ -1046,33 +1065,58 @@ function renderRun() {
       h("div", { class: "feed", id: "feed" }, h("div", { class: "col", id: "col" })),
       h("div", { class: "composer" }, h("div", { class: "box" },
         h("div", { class: "atts msgatts", id: "msgatts" }),
-        fitOnResize(h("textarea", { id: "msg", rows: 1, "aria-label": "에이전트에게 보낼 말", placeholder: "에이전트에게 지시하거나 고칠 점을 적어 주세요. Enter 바로 보내기 · " + (IS_MAC ? "⌘" : "Ctrl") + "+Enter 지금 일이 끝난 뒤 보내기",
+        fitOnResize(h("textarea", { id: "msg", rows: 1, "aria-label": "에이전트에게 보낼 말", title: t("Enter 바로 보내기 · {0}+Enter 지금 일이 끝난 뒤 보내기").replace("{0}", MOD),
           oninput: (e) => fitBox(e.target, 180),
           onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMsg(modKey(e)); } },
           onkeyup: () => updateSendMode() }), 180),
         h("div", { class: "bar", id: "cbar" }))));
+    const feed = $("#feed");
+    const latest = h("button", { class: "jump-end", title: "최신 메시지로 이동", hidden: true,
+      onclick: () => { feed.scrollTop = feed.scrollHeight; $("#msg").focus({ preventScroll: true }); } }, ico("down"));
+    m.querySelector(".composer").append(latest);
+    let atEnd = true, width = 0, height = 0;
+    const syncPosition = () => {
+      const remaining = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
+      atEnd = remaining < 8;
+      latest.hidden = remaining < 80;
+    };
+    feed.addEventListener("scroll", () => {
+      if (width === feed.clientWidth && height === feed.clientHeight) syncPosition();
+    }, { passive: true });
+    const size = new ResizeObserver(() => {
+      // Resizing the browser or inspector must not push an approval off screen.
+      if (atEnd && width && (width !== feed.clientWidth || height !== feed.clientHeight)) feed.scrollTop = feed.scrollHeight;
+      width = feed.clientWidth;
+      height = feed.clientHeight;
+      syncPosition();
+    });
+    size.observe(feed);
+    size.observe($("#col"));
     drawMsgAtts();  // 불러오는 동안 끌어다 놓은 첨부
   }
   $("#head").replaceChildren(...[
-    h("span", { class: "crumb", text: D.mode_text + " /" }), h("h1", { text: run.name || "프로젝트", title: run.name || "프로젝트" }),  // 좁으면 … — 올리면 전체
+    h("span", { class: "crumb", text: D.mode_text }), h("h1", { text: run.name || "프로젝트", title: run.name || "프로젝트" }),  // 좁으면 … — 올리면 전체
     h("span", { class: "state " + D.tone }, h("i"), D.status),
     h("span", { class: "sp" }), h("span", { id: "procs" }),
     h("button", { class: "linkbtn" + (S.browserOpen ? " on" : ""), "aria-pressed": S.browserOpen ? "true" : "false",
       title: S.browserOpen ? "브라우저 닫기" : "오른쪽에 브라우저 열기: 로그인이 필요한 화면을 보고 가져오거나, 에이전트가 찍게 허락",
-      onclick: () => call("toggleBrowser") }, ico("globe"), "브라우저"),
+      onclick: () => call("toggleBrowser") }, ico("globe"), h("span",{class:"browser-label"},"브라우저")),
     D.folder_missing ? h("span", { class: "path gone", title: run.target_root + ": 이 폴더가 지워졌거나 옮겨졌습니다. 기록은 볼 수 있지만 이어서 진행할 수는 없습니다" },
       ico("folder"), h("span", { text: "폴더 없음 · " + run.target_root.split(/[\\/]/).slice(-1)[0] }))
       : h("button", { class: "path", title: run.target_root + ": 폴더 열기", onclick: () => call("openFolder", run.target_root) }, ico("folder"), h("span", { text: folderLabel(run.target_root), title: run.target_root })),
     run.work_branch && run.mode !== "plan" && !(run.work_branch.workspace && !(run.work_branch.repos || []).length) ? h("button", { class: "path wb", title: wbTitle(run.work_branch) + ": 눌러서 합치기", onclick: (e) => mergeMenu(e.currentTarget, run, D.running) }, ico("branch"),
       h("span", { text: run.work_branch.branch + (run.work_branch.workspace ? ` · 저장소 ${(run.work_branch.repos || []).length}` : "") }), ico("down", "dn")) : null,
-    h("button", { class: "linkbtn iconly" + (rightClosed() ? "" : " on"), "aria-pressed": rightClosed() ? "false" : "true", "aria-label": "오른쪽 상세 판 보이기",
-      title: (rightClosed() ? "오른쪽 상세 판 펼치기" : "오른쪽 상세 판 접기: 대화를 넓게") + ` (${MOD}+\\)`, onclick: () => toggleRight() }, ico("panel")),
+    h("button", { class: "linkbtn iconly" + (rightClosed() ? "" : " on"), "aria-pressed": rightClosed() ? "false" : "true", "aria-label": rightClosed() ? "오른쪽 상세 판 펼치기" : "오른쪽 상세 판 접기: 대화를 넓게", "aria-controls": "right", hidden: S.browserOpen, "aria-expanded": String(!rightClosed()),
+      title: t(rightClosed() ? "오른쪽 상세 판 펼치기" : "오른쪽 상세 판 접기: 대화를 넓게") + ` (${MOD}+\\)`, onclick: () => toggleRight() }, ico("panel")),
   ].filter(Boolean));
   // 기획은 문서마다 실제로 있는지로(stage_marks) — 앞 단계를 모두 끝난 것으로 칠하지 않는다
   const mark = (i) => D.stage_marks ? D.stage_marks[i] || "" : i < D.stage ? "done" : i === D.stage ? "now" : "";
   // 단계가 하나뿐인 모드(자유 대화)는 진행 막대가 알려 줄 것이 없다 — 반쯤 찬 막대 하나는 '절반 했다'로 읽혔다
   $("#meter").hidden = D.stages.length < 2; $("#meter").replaceChildren(D.stages.length < 2 ? "" : h("div", { class: "stepper", role: "list", "aria-label": "진행 단계" }, ...D.stages.map((s, i) => h("div", { class: "st " + mark(i), role: "listitem", "aria-current": mark(i) === "now" ? "step" : null },
     h("i", {}, mark(i) === "done" ? ico("check") : String(i + 1)), h("span", { text: s, title: s })))));  // cut short with … in a narrow window — the whole name on hover
+  $("#msg").placeholder = t("{0}에게 요청하거나 고칠 점을 적어 주세요").replace("{0}", agentName(run.agent));
+  const firstPath = $("#head .path:not(.wb)");
+  if (firstPath) $("#head").prepend(firstPath, ico("chev", "bread"));
   const act = $("#activity"); act.replaceChildren();
   // 내 차례면 할 일을 다 하고 사용자를 기다리는 것 — 도는 것이 없으니 '진행 중'·작업 시간·멈추기를 보이지 않는다 (카드가 할 일을 말한다)
   if (isBusy()) {
@@ -1115,6 +1159,7 @@ function renderRun() {
   drawProcs();
   renderFeed();
   renderRight();
+  decorateWorkspace();
 }
 // 백그라운드 — 이 작업이 띄운 프로세스(에이전트·개발 서버·남은 앱). 끝없이 도는 것이 있으면 여기서 보고 끈다
 function drawProcs() {
@@ -1291,7 +1336,7 @@ function feedItem(it) {
           : h("button", { class: "btn sm quiet", title: "이 폴더에서 다음에 시작하는 작업도 처음부터 이 말을 따릅니다", onclick: () => call("rememberLesson", S.current, it.text).then((r) => r.ok && (toast("이 폴더의 다음 작업에도 적용합니다", 1800), refresh())) }, "다음 작업에도 적용"))));
     }
     case "divider": return h("div", { class: "round" }, h("b", { text: it.text.replace("라운드 ", "R") }), it.at ? hhmm(it.at) : "");
-    case "message": case "report": return row(it.at, "message", h("div", { class: "report" }, renderMd(String(it.text || ""), 2)));
+    case "message": case "report": return row(it.at, "message", h("div", { class: "report" }, responder(it), renderMd(String(it.text || ""), 2)));
     case "qa": if (it.answer == null && (S.detail.asks || []).some((a) => String(a.id) === String(it.id))) return null;  // 답을 기다리는 질문은 아래 카드 하나로
       return row(it.at, "qa", h("div", { class: "qa" },
       h("div", { class: "qa-q" }, h("span", { class: "who", text: "질문" }), renderMd(it.question || "", 2)),
@@ -1431,16 +1476,17 @@ function rowToCase(r, i) {
 async function startEdit(kind) {
   closePop();
   if (kind === "spec") {
-    const r = await call("specForEdit", S.current); if (!r.ok) return;
+    const id = S.current, r = await call("specForEdit", id); if (!r.ok || S.current !== id || !S.detail) return;
     S.edit = { kind, reqs: r.data.requirements.map((x) => ({ ...x })), cases: r.data.cases.map(caseToRow) };
   } else {
     const p = S.detail.plan;
     S.edit = { kind, summary: p.summary || "", steps: p.steps.map((x) => ({ title: x.title, files: (x.files || []).join(", "),
       commands: (x.commands || []).join("\n"), requirements: x.requirements || [], status: x.status })) };
   }
-  S.sig.feed = ""; renderFeed();
+  if (innerWidth <= 760 && !rightClosed()) toggleRight();
+  S.sig.feed = ""; renderFeed(); renderRight();
 }
-function cancelEdit() { S.edit = null; S.sig.feed = ""; renderFeed(); }
+function cancelEdit() { S.edit = null; S.sig.feed = ""; renderFeed(); renderRight(); }
 async function saveEdit(approve) {
   const E = S.edit; let r;
   try {
@@ -1541,7 +1587,7 @@ function reviewCard(R, asking) {
       (x && x.changed && x.changed.length) ? h("tr", {}, h("td", { class: "k", text: "바뀜" }), h("td", { text: x.changed.join(", ") + ": 기대값이 이전 승인과 다름" })) : null,
     ].filter(Boolean))));
   const spec = R.requirements.length || R.expectations.length;
-  return h("div", { class: "card" },
+  return h("div", { class: "card review-source" },
     h("div", { class: "ch" }, ico("list", "chi"), h("h2", { text: spec ? "요구사항과 합격 기준" : "확인할 항목" }), h("span", { class: "tag", text: "확인 필요" })),
     h("div", { class: "desc", text: "이 내용이 완료 기준이 됩니다. 승인하면 이대로 만들고 검증하며, 나중에 바뀌면 다시 확인을 받습니다." }),
     asking ? h("div", { class: "callout" }, ico("chat"), h("span", { text: "아래 질문에 먼저 답하면 에이전트가 답을 기준에 반영한 뒤 다시 확인을 요청합니다. 지금 승인해도 됩니다." })) : null,
@@ -2708,12 +2754,12 @@ function shotImg(path, title) {
 // ---------------------------------------------------------------- 오른쪽 패널
 function renderRight() {
   const D = S.detail; if (!D) return;
-  const sig = JSON.stringify([S.tab, D.stage, (D.plan_docs || []).map((x) => x.state), D.gates, D.requirements, D.checks, D.plan, D.items, D.run.cost_usd, D.run.tokens, D.checkpoints, S.changes, S.file, D.spec, D.handoff, D.run.round, D.tone]);
+  const sig = JSON.stringify([S.tab, D.stage, D.run.status, D.running, D.review_sig, D.plan_sig, (D.plan_docs || []).map((x) => x.state), D.gates, D.requirements, D.checks, D.plan, D.items, D.run.cost_usd, D.run.tokens, D.checkpoints, S.changes, S.file, D.spec, D.handoff, D.run.round, D.tone, D.reviews, S.edit?.kind, D.asks]);
   if (sig === S.sig.right) return; S.sig.right = sig;
   const right = $("#right");
   const nfiles = S.changes ? S.changes.files.length : null;
   const tab = (id, label, badge) => h("button", { class: S.tab === id ? "on" : "", onclick: () => { S.tab = id; S.sig.right = ""; if (id === "changes") loadChanges(); renderRight(); } },
-    label, badge != null ? h("span", { class: "badge", text: badge }) : null);
+    ico("dock" + id), label, badge != null ? h("span", { class: "badge", text: badge }) : null);
   const pane = h("div", { class: "pane" });
   const m = D.run.mode;
   if (m === "plan" && !["brief", "changes"].includes(S.tab)) S.tab = "brief";
@@ -2832,6 +2878,12 @@ function stamp(at) { if (!at) return ""; const d = new Date(at); return `${d.get
 function specPane(p) {
   const D = S.detail, sp = D.spec, reqs = D.requirements || [];
   const ap = sp.approved;
+  if (canPair(D)) {
+    const all = h("details", { class: "full-spec" }, h("summary", {}, "전체 기준 보기"));
+    pairedSpec(p, D);
+    p.append(all);
+    p = all;
+  }
   p.append(h("div", { class: "explain" }, h("b", { text: "합의한 기준" }),
     h("span", { text: ap ? `${stamp(ap.at)} 승인${ap.channel === "decision-change" ? " · 바꾼 결정 반영(자동)" : ""}` : "아직 승인 전" })));
   p.append(h("div", { class: "sec" }, h("h2", {}, "요구사항", h("span", { text: String(reqs.length) })),
@@ -2926,9 +2978,10 @@ async function refresh() {
 }
 document.addEventListener("keydown", (e) => {
   if (modKey(e) && (e.key === "n" || e.key === "N")) { e.preventDefault(); goHome(); }
-  if (modKey(e) && e.code === "Backslash" && S.current) { e.preventDefault(); toggleRight(); return; }
+  if (modKey(e) && e.code === "Backslash" && S.current && !S.browserOpen) { e.preventDefault(); toggleRight(); return; }
   if (e.key === "Escape" && openPop) { closePop(); return; }
   if (modKey(e) && e.key === "Enter" && !S.current && !S.preparing) { e.preventDefault(); create(); return; }
+  if (e.target.closest(".studio-bar,.resizer") && (modKey(e) && e.key === "Enter" || /^[yn]$/i.test(e.key))) return;
   const tag = (e.target.tagName || "").toLowerCase();
   if (tag === "input" || tag === "textarea" || !S.detail) return;  // 입력 중의 Ctrl+Enter 는 보내기 — 승인이 아님, Esc 도 멈춤이 아님
   if (e.key === "Escape" && S.detail.running && !document.querySelector(".dialog-scrim, .reader, .lightbox")) {  // Esc 는 창을 닫으려고도 누른다 — 묻고 멈춘다
@@ -2938,6 +2991,10 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (modKey(e) && e.key === "Enter") {
+    if ($("#app")?.classList.contains("rclosed") && document.documentElement.dataset.presentation === "focus" && canPair(S.detail) && !S.edit && !S.browserOpen) {
+      e.preventDefault(); openInspection(); return;
+    }
+    if (!rightClosed() && innerWidth <= 760 && !S.browserOpen && !$("#right .review-actions")) return;
     if (S.edit || !gateOpen()) return;  // 보이지 않는 카드를 단축키로 승인하지 않게
     if (bothPending()) approveShown("both");
     else if (S.detail.reviews && S.detail.reviews.count) approveShown("reviews");
@@ -2952,20 +3009,37 @@ document.addEventListener("keydown", (e) => {
   }
 });
 // 오른쪽 상세 판 접기 — 좁은 창에서 대화 칸이 짓눌리지 않게. 이 PC 에 기억한다
-function rightClosed() { try { return localStorage.getItem("wb.rightClosed") === "1"; } catch (e) { return false; } }
-function applyRight() { document.getElementById("app").classList.toggle("rclosed", rightClosed()); }
+function isReverse() { return document.documentElement.dataset.presentation === "review"; }
+const inspectorState = new Map();
+function rightClosed() {
+  const mode = document.documentElement.dataset.presentation;
+  if (!inspectorState.has(mode)) {
+    let stored;
+    try {
+      stored = localStorage.getItem("wb.inspector." + mode);
+      if (mode === "focus" && stored == null) stored = localStorage.getItem("wb.rightClosed");
+    } catch { /* Session-only preferences. */ }
+    inspectorState.set(mode, stored == null ? mode === "focus" : stored === "1");
+  }
+  return inspectorState.get(mode);
+}
+function applyRight() { $("#app").classList.toggle("rclosed", rightClosed()); }
 function toggleRight() {
-  try { localStorage.setItem("wb.rightClosed", rightClosed() ? "0" : "1"); } catch (e) { /* 저장 못 해도 이번에는 바꾼다 */ }
-  applyRight(); if (S.detail) renderRun();
+  const mode = document.documentElement.dataset.presentation;
+  inspectorState.set(mode, !rightClosed());
+  try { localStorage.setItem("wb.inspector." + mode, rightClosed() ? "1" : "0"); } catch { /* Session-only preferences. */ }
+  applyRight();
+  if (S.detail) renderRun();
 }
 applyRight();
-function goHome() { closePop(); delete S.draft.name; S.edit = null; S.current = null; S.detail = null; S.sig = { feed: "", right: "", side: "", cbar: "" }; S.preparing = false; renderSide(); renderHome(); }
+function goHome() { rememberDraft(); closePop(); delete S.draft.name; S.edit = null; S.current = null; S.detail = null; S.sig = { feed: "", right: "", side: "", cbar: "" }; S.preparing = false; renderSide(); renderHome(); }
 $("#newbtn").addEventListener("click", goHome);
 { const k = $("#newbtn kbd"); if (k) k.textContent = MOD + " N"; }  // macOS 는 ⌘ N
 $("#runq").addEventListener("input", (e) => { S.runQ = e.target.value; renderSide(); });
 $("#runq").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.target.value = ""; S.runQ = ""; renderSide(); e.target.blur(); } });
 
-new QWebChannel(qt.webChannelTransport, async (ch) => {
+function connectWorkspace() { new QWebChannel(qt.webChannelTransport, onConnected); }
+async function onConnected(ch) {
   api = ch.objects.api;
   api.created.connect((raw) => {
     const r = JSON.parse(raw); S.preparing = false;
@@ -2985,9 +3059,9 @@ new QWebChannel(qt.webChannelTransport, async (ch) => {
   const sc = await call("shortcutStatus"); if (sc.ok) S.shortcut = sc.data;
   renderSide(); renderHome();
   api.dataReady.connect((raw) => { const r = JSON.parse(raw); if (r.ok && openPop && openPop.querySelector(".datapop")) { S.data = r.data; drawData($("#databtn")); } });
-  $("#langbtn").addEventListener("click", (e) => { e.stopPropagation(); if (openPop && openPop.querySelector(".pt") && openPop.querySelector(".pt").textContent === t("화면 언어")) { closePop(); return; } langPop(e.currentTarget); });
-  $("#usagebtn").addEventListener("click", (e) => { e.stopPropagation(); if (openPop && openPop.querySelector(".usagepop")) { closePop(); return; } usagePop(e.currentTarget); });
-  $("#databtn").addEventListener("click", (e) => { e.stopPropagation(); if (openPop && openPop.querySelector(".datapop")) { closePop(); return; } dataPop(e.currentTarget); });
+  $("#langbtn").addEventListener("click", (e) => { e.stopPropagation(); if (openPop && openPop.querySelector(".pt") && openPop.querySelector(".pt").textContent === t("화면 언어")) { closePop(); return; } setUtility(false); langPop(other); });
+  $("#usagebtn").addEventListener("click", (e) => { e.stopPropagation(); if (openPop && openPop.querySelector(".usagepop")) { closePop(); return; } setUtility(false); usagePop(other); });
+  $("#databtn").addEventListener("click", (e) => { e.stopPropagation(); if (openPop && openPop.querySelector(".datapop")) { closePop(); return; } setUtility(false); dataPop(other); });
   if (api.exportDone) api.exportDone.connect((raw) => { const r = JSON.parse(raw); toast(r.ok ? "PDF 를 만들었습니다. " + r.path : "PDF 를 만들지 못했습니다", 5000); if (r.ok) call("openFolder", r.folder); });
   if (api.filesDropped) api.filesDropped.connect((raw) => addFiles(JSON.parse(raw)));
   if (api.updateFound) {  // 새 버전 — 버전 옆에 작게, 누르면 릴리스 노트 (업데이트 명령은 툴팁)
@@ -3009,6 +3083,8 @@ new QWebChannel(qt.webChannelTransport, async (ch) => {
     S.browserOpen = st === "open";
     document.getElementById("app").classList.toggle("browsing", S.browserOpen);  // 브라우저가 오른쪽 패널 자리를 대신한다
     const b = document.querySelector("#head .linkbtn");
+    const inspector = $("#head .iconly");
+    if (inspector) inspector.hidden = S.browserOpen;
     if (b) { b.classList.toggle("on", S.browserOpen); b.setAttribute("aria-pressed", String(S.browserOpen)); b.title = S.browserOpen ? "브라우저 닫기" : "오른쪽에 브라우저 열기"; }
   });
   api.agentsChanged.connect((raw) => { S.agents = JSON.parse(raw); pickReadyAgent(); renderSide(); if (!S.current) renderHome(); });
@@ -3044,34 +3120,4 @@ new QWebChannel(qt.webChannelTransport, async (ch) => {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(); agentsNow(); } });
   setInterval(() => { if (!document.hidden) agentsNow(); }, 300000);
   window.addEventListener("focus", agentsNow);  // 로그인 터미널 등 다른 창에서 돌아왔을 때
-});
-
-// 영역 폭 끌기 — 사이드바와 오른쪽 판의 폭을 끌어 바꾼다 (이 PC 에 기억, 두 번 누르면 처음 폭)
-(function resizers() {
-  const app = document.getElementById("app"); if (!app) return;
-  const LIM = { side: [200, 380, 252], right: [300, 760, 360] };
-  const load = (k) => { try { return parseInt(localStorage.getItem("wb.w." + k) || "", 10) || 0; } catch (e) { return 0; } };
-  const keep = (k, v) => { try { localStorage.setItem("wb.w." + k, String(v)); } catch (e) { /* 저장 못 해도 이번에는 적용 */ } };
-  const set = (k, v) => { const [lo, hi] = LIM[k]; v = Math.max(lo, Math.min(hi, Math.round(v))); app.style.setProperty(k === "side" ? "--side-w" : "--right-w", v + "px"); return v; };
-  for (const k of ["side", "right"]) { const v = load(k); if (v) set(k, v); }
-  const place = () => {
-    const side = app.querySelector(".side"), right = app.querySelector(".right");
-    hs.l.style.left = (side ? side.getBoundingClientRect().right : 252) + "px";
-    hs.r.style.left = (right ? right.getBoundingClientRect().left : innerWidth - 360) + "px";
-  };
-  const hs = { l: h("div", { class: "resizer l", title: "끌어서 폭 바꾸기: 두 번 누르면 처음 폭" }), r: h("div", { class: "resizer r", title: "끌어서 폭 바꾸기: 두 번 누르면 처음 폭" }) };
-  app.append(hs.l, hs.r);
-  const drag = (k, el) => (e) => {
-    e.preventDefault(); el.classList.add("drag"); document.body.classList.add("resizing");
-    const move = (ev) => { const v = k === "side" ? ev.clientX : innerWidth - ev.clientX; set(k, v); place(); };
-    const up = (ev) => { removeEventListener("mousemove", move); removeEventListener("mouseup", up); el.classList.remove("drag"); document.body.classList.remove("resizing");
-      keep(k, parseInt(getComputedStyle(app).getPropertyValue(k === "side" ? "--side-w" : "--right-w"), 10) || LIM[k][2]); };
-    addEventListener("mousemove", move); addEventListener("mouseup", up);
-  };
-  hs.l.addEventListener("mousedown", drag("side", hs.l)); hs.r.addEventListener("mousedown", drag("right", hs.r));
-  hs.l.addEventListener("dblclick", () => { keep("side", set("side", LIM.side[2])); place(); });
-  hs.r.addEventListener("dblclick", () => { keep("right", set("right", LIM.right[2])); place(); });
-  new ResizeObserver(place).observe(app); new MutationObserver(place).observe(app, { attributes: true, attributeFilter: ["class"] });
-  place();
-})();
-
+}

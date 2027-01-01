@@ -1,24 +1,49 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-presentation="focus">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' qrc:; script-src 'self' qrc:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src beomproto:">
-<title>beom-workbench</title>
+<title>Beom Code</title>
 <link rel="icon" href="mark-small.svg">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="appearance.css">
+<link rel="stylesheet" href="forms.css">
+<link rel="stylesheet" href="sessions.css">
 </head>
 <body>
 <div class="app" id="app">
-  <aside class="side">
-    <div class="brand"><div class="mark"><i></i></div><div class="bn"><b>beom-workbench</b><span class="ver" id="ver"></span></div></div>
-    <button class="newbtn" id="newbtn"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span data-t>새 작업</span><kbd>Ctrl N</kbd></button>
-    <input id="runq" class="runq" type="search" data-tp="작업 찾기: 이름·폴더" hidden>
-    <nav id="runs" class="runs"></nav>
-    <div class="agents" id="agents"></div>
-    <div class="sidefoot"><button class="databtn" id="databtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><ellipse cx="12" cy="6.5" rx="7" ry="2.5"/><path d="M5 6.5v11c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-11M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg><span data-t>저장 공간</span></button>
+  <header class="studio-bar">
+    <div class="brand"><div class="bn"><b>Beom Code</b></div></div>
+    <button class="switcher" id="switcher" aria-controls="history" aria-expanded="false">
+      <span data-t>세션</span><span id="pending" hidden><span data-t>내 차례</span> <b></b></span><kbd>Ctrl K</kbd>
+    </button>
+    <button class="newbtn" id="newbtn"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span data-t>새 세션</span><kbd>Ctrl N</kbd></button>
+    <button class="connections" id="connections" aria-controls="agents" aria-expanded="false">
+      <span data-t>에이전트</span><span id="connected"></span>
+    </button>
+    <div class="sidefoot"><div class="build-info"><span class="ver" id="ver"></span></div><button class="databtn" id="databtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><ellipse cx="12" cy="6.5" rx="7" ry="2.5"/><path d="M5 6.5v11c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-11M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg><span data-t>저장 공간</span></button>
     <button class="databtn" id="usagebtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/></svg><span data-t>사용량</span></button>
     <button class="databtn" id="langbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.6 3.6 5.4 3.6 8.5s-1.2 5.9-3.6 8.5c-2.4-2.6-3.6-5.4-3.6-8.5s1.2-5.9 3.6-8.5"/></svg><span id="langlabel">한국어</span></button></div>
+    <button class="appearance-trigger" type="button" aria-haspopup="true"></button>
+  </header>
+  <div class="curtain" hidden></div>
+  <aside class="side" id="history" aria-label="세션" hidden>
+    <div class="session-top">
+      <div class="session-wordmark"><b>Beom Code</b></div>
+      <button id="fold-session" type="button" aria-label="세션 닫기" aria-controls="history"></button>
+    </div>
+    <button type="button" id="new-session"><span data-t>새 세션</span><kbd>Ctrl N</kbd></button>
+    <button id="start-search" type="button"><span data-t>세션 검색</span><kbd>Ctrl K</kbd></button>
+    <label class="session-search" hidden><input id="runq" class="runq" type="search" data-tp="세션 검색" placeholder="세션 검색" aria-label="세션 검색" autocomplete="off"><kbd>Ctrl K</kbd></label>
+    <div class="session-stats"><strong data-t>세션</strong><span id="session-count"></span><button type="button" id="ready-sessions" aria-pressed="false" hidden></button></div>
+    <div class="run-order">
+      <button type="button" aria-pressed="true" data-t>최근순</button>
+      <button type="button" aria-pressed="false" data-t>상태별</button>
+      <button type="button" aria-pressed="false" data-t>폴더별</button>
+    </div>
+    <nav id="runs" class="runs"></nav>
   </aside>
+  <div class="agents" id="agents" aria-labelledby="connections" tabindex="-1" hidden></div>
   <main class="main" id="main"></main>
   <aside class="right" id="right"></aside>
 </div>
@@ -26,5 +51,8 @@
 <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 <script src="proto.js"></script>
 <script src="app.js"></script>
+<script src="appearance.js"></script>
+<script src="controls.js"></script>
+<script src="sessions.js"></script>
 </body>
 </html>
